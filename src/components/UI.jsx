@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect } from 'react';
 import { X, Printer, CheckCircle2, AlertCircle } from 'lucide-react';
 

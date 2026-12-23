@@ -1,3 +1,5 @@
+'use client';
+
 import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeftRight,
@@ -11,11 +13,11 @@ import {
 } from 'lucide-react';
 import { api } from './api';
 import { PrintSlipModal, Toast } from './components/UI';
-import DashboardPage from './pages/DashboardPage';
-import FabricInPage from './pages/FabricInPage';
-import Step2Page from './pages/Step2Page';
-import DesignsPage from './pages/DesignsPage';
-import MastersPage from './pages/MastersPage';
+import DashboardPage from './views/DashboardPage';
+import FabricInPage from './views/FabricInPage';
+import Step2Page from './views/Step2Page';
+import DesignsPage from './views/DesignsPage';
+import MastersPage from './views/MastersPage';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Home', labelGu: 'હોમ', icon: Home },
@@ -27,13 +29,16 @@ const NAV_ITEMS = [
 
 export default function App() {
   const [page, setPage] = useState('dashboard');
-  const [bilingual, setBilingual] = useState(() => {
+  const [bilingual, setBilingual] = useState(true);
+
+  useEffect(() => {
     try {
-      return localStorage.getItem('vf_bilingual') !== 'false';
+      const saved = localStorage.getItem('vf_bilingual');
+      if (saved !== null) setBilingual(saved !== 'false');
     } catch {
-      return true;
+      // ignore
     }
-  });
+  }, []);
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
