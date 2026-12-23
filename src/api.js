@@ -1,4 +1,4 @@
-const rawBase = (import.meta.env.VITE_API_BASE_URL || '/api').trim();
+const rawBase = (process.env.NEXT_PUBLIC_API_BASE_URL || '/api').trim();
 export const API_BASE_URL = (rawBase || '/api').replace(/\/+$/, '');
 const BASE = API_BASE_URL;
 

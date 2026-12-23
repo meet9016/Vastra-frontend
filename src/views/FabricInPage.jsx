@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+'use client';
+
 import {
   Download,
   Edit3,
@@ -524,7 +526,7 @@ export default function FabricInPage({
             </button>
           }
         />
-      ) : (              
+      ) : (
         <>
           {/* Desktop Table */}
           <div className="hidden lg:block bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">

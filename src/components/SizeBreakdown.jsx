@@ -1,3 +1,5 @@
+'use client';
+
 import { Ruler } from 'lucide-react';
 import { SIZE_KEYS, computeSizeBreakdown, formatNum, label } from '../utils';
 
