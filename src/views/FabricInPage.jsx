@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { api, API_BASE_URL } from '../api';
 import { Badge, EmptyState, Modal } from '../components/UI';
-import { SizeBreakdownEditor, SizePills } from '../components/SizeBreakdown';
+import { SimpleSizeBreakdownEditor, SizePills } from '../components/SizeBreakdown';
 import {
   COLOR_PRESETS,
   SIZE_KEYS,
@@ -46,7 +46,11 @@ function emptyForm() {
     inner_rate: '',
     inner_rate_unit: 'PER_MTR',
     colors: [{ color_name: '', color_hex: '#be185d', meters: '' }],
-    size_breakdown: createDefaultSizeBreakdown(3.75),
+    size_breakdown: {
+      ...createDefaultSizeBreakdown(3.75),
+      mode: 'avg',
+      pcs: { S: '', M: '', L: '', XL: '', XXL: '' },
+    },
     notes: '',
   };
 }
@@ -164,9 +168,21 @@ export default function FabricInPage({
             meters: String(c.meters),
           }))
           : [{ color_name: '', color_hex: '#be185d', meters: '' }],
-      size_breakdown:
-        target.size_breakdown ||
-        createDefaultSizeBreakdown((Number(target.avg_top) || 0) + (Number(target.avg_bottom) || 0) + (Number(target.avg_dupatta) || 0)),
+      size_breakdown: (() => {
+        const base = createDefaultSizeBreakdown(
+          (Number(target.avg_top) || 0) + (Number(target.avg_bottom) || 0) + (Number(target.avg_dupatta) || 0)
+        );
+        const existing = target.size_breakdown;
+        const existingPcs = existing?.pcs || {};
+        return {
+          ...base,
+          ...(existing || {}),
+          mode: 'avg',
+          pcs: Object.fromEntries(
+            SIZE_KEYS.map((k) => [k, Number(existingPcs[k] || 0) > 0 ? String(existingPcs[k]) : ''])
+          ),
+        };
+      })(),
       notes: target.notes || '',
     });
     setShowModal(true);
@@ -257,6 +273,15 @@ export default function FabricInPage({
       return;
     }
 
+    const sizePcs = Object.fromEntries(
+      SIZE_KEYS.map((k) => [k, Math.max(0, Math.floor(Number(form.size_breakdown?.pcs?.[k]) || 0))])
+    );
+    const sizeTotal = SIZE_KEYS.reduce((sum, k) => sum + sizePcs[k], 0);
+    if (sizeTotal > avgPreview.effectivePcs) {
+      onToast(`Size Breakdown total (${sizeTotal} PCS) cannot exceed Total Qty (${avgPreview.effectivePcs} PCS).`, 'error');
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
@@ -276,11 +301,18 @@ export default function FabricInPage({
         inner_avg: Number(form.inner_avg) || 0,
         inner_rate: Number(form.inner_rate) || 0,
         inner_rate_unit: form.inner_rate_unit,
-        size_breakdown: computeSizeBreakdown(form.size_breakdown, {
-          totalMtr,
-          totalPcs: avgPreview.effectivePcs,
-          combinedAvg: avgPreview.combined,
-        }),
+        size_breakdown: computeSizeBreakdown(
+          {
+            ...form.size_breakdown,
+            mode: 'avg',
+            pcs: sizePcs,
+          },
+          {
+            totalMtr,
+            totalPcs: avgPreview.effectivePcs,
+            combinedAvg: avgPreview.combined,
+          }
+        ),
         notes: form.notes.trim(),
       };
       if (form.id) {
@@ -992,12 +1024,10 @@ export default function FabricInPage({
           </div>
 
           {/* Size Breakdown (S, M, L, XL, XXL) */}
-          <SizeBreakdownEditor
+          <SimpleSizeBreakdownEditor
             value={form.size_breakdown}
             onChange={(next) => setForm((p) => ({ ...p, size_breakdown: next }))}
-            totalMtr={totalMtr}
             totalPcs={avgPreview.effectivePcs}
-            combinedAvg={avgPreview.combined}
             bilingual={bilingual}
           />
 
