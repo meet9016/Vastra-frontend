@@ -36,6 +36,7 @@ export default function DesignsPage({
 }) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [apiDesigns, setApiDesigns] = useState(null);
   const [detail, setDetail] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [stageDraft, setStageDraft] = useState([]);
@@ -85,17 +86,34 @@ export default function DesignsPage({
     };
   }, [selectedDesignId, designs]);
 
-  const filtered = designs.filter((d) => {
-    if (statusFilter && d.status !== statusFilter) return false;
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      return (
-        d.design_no.toLowerCase().includes(q) ||
-        String(d.title || '').toLowerCase().includes(q)
-      );
+  const hasFilters = Boolean(search.trim() || statusFilter);
+
+  useEffect(() => {
+    if (!hasFilters) {
+      setApiDesigns(null);
+      return;
     }
-    return true;
-  });
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      api
+        .getDesigns({
+          search: search.trim() || undefined,
+          status: statusFilter || undefined,
+        })
+        .then((rows) => {
+          if (!cancelled) setApiDesigns(rows);
+        })
+        .catch((err) => {
+          if (!cancelled) onToast(err.message || 'Failed to filter designs', 'error');
+        });
+    }, search.trim() ? 250 : 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [hasFilters, search, statusFilter, designs, onToast]);
+
+  const filtered = hasFilters && apiDesigns !== null ? apiDesigns : designs;
 
   function addStage() {
     setStageDraft((prev) => [

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Download,
   Edit3,
@@ -65,26 +65,52 @@ export default function FabricInPage({
   const [search, setSearch] = useState('');
   const [partyFilter, setPartyFilter] = useState('');
   const [designFilter, setDesignFilter] = useState('');
+  const [apiEntries, setApiEntries] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [addingParty, setAddingParty] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const hasFilters = Boolean(search.trim() || partyFilter || designFilter);
+
+  useEffect(() => {
+    if (!hasFilters) {
+      setApiEntries(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      api
+        .getFabricEntries({
+          party_id: partyFilter || undefined,
+          design_id: designFilter || undefined,
+        })
+        .then((rows) => {
+          if (!cancelled) setApiEntries(rows);
+        })
+        .catch((err) => {
+          if (!cancelled) onToast(err.message || 'Failed to filter Fabric In entries', 'error');
+        });
+    }, search.trim() ? 250 : 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [hasFilters, search, partyFilter, designFilter, entries, onToast]);
+
   const filtered = useMemo(() => {
+    const source = hasFilters && apiEntries !== null ? apiEntries : entries;
     const q = search.trim().toLowerCase();
-    return entries.filter((e) => {
-      if (partyFilter && String(e.party_id) !== String(partyFilter)) return false;
-      if (designFilter && String(e.design_id) !== String(designFilter)) return false;
-      if (q) {
-        const match =
-          String(e.party_name || '').toLowerCase().includes(q) ||
-          String(e.design_no || '').toLowerCase().includes(q) ||
-          String(e.bill_no || '').toLowerCase().includes(q) ||
-          (e.colors || []).some((c) => c.color_name.toLowerCase().includes(q));
-        if (!match) return false;
-      }
-      return true;
+    if (!q) return source;
+    return source.filter((e) => {
+      return (
+        String(e.party_name || '').toLowerCase().includes(q) ||
+        String(e.design_no || '').toLowerCase().includes(q) ||
+        String(e.bill_no || '').toLowerCase().includes(q) ||
+        String(e.notes || '').toLowerCase().includes(q) ||
+        (e.colors || []).some((c) => c.color_name.toLowerCase().includes(q))
+      );
     });
-  }, [entries, search, partyFilter, designFilter]);
+  }, [hasFilters, apiEntries, entries, search]);
 
   const totals = useMemo(() => {
     return filtered.reduce(
@@ -104,36 +130,43 @@ export default function FabricInPage({
     setShowModal(true);
   }
 
-  function openEdit(entry) {
+  async function openEdit(entry) {
+    let target = entry;
+    try {
+      const fresh = await api.getFabricEntry(entry.id);
+      if (fresh?.id) target = fresh;
+    } catch (err) {
+      onToast(err.message || 'Could not refresh entry details', 'error');
+    }
     setAddingParty(false);
     setForm({
-      id: entry.id,
-      entry_date: entry.entry_date || todayISO(),
-      bill_no: entry.bill_no || '',
-      party_id: String(entry.party_id || ''),
+      id: target.id,
+      entry_date: target.entry_date || todayISO(),
+      bill_no: target.bill_no || '',
+      party_id: String(target.party_id || ''),
       party_name: '',
-      design_no: entry.design_no || '',
-      fabric_rate: entry.fabric_rate ? String(entry.fabric_rate) : '',
-      avg_top: entry.avg_top ? String(entry.avg_top) : '',
-      avg_bottom: entry.avg_bottom ? String(entry.avg_bottom) : '',
-      avg_dupatta: entry.avg_dupatta ? String(entry.avg_dupatta) : '',
-      custom_pcs: entry.custom_pcs ? String(entry.custom_pcs) : '',
-      has_inner: Boolean(entry.has_inner),
-      inner_avg: entry.inner_avg ? String(entry.inner_avg) : '',
-      inner_rate: entry.inner_rate ? String(entry.inner_rate) : '',
-      inner_rate_unit: entry.inner_rate_unit || 'PER_MTR',
+      design_no: target.design_no || '',
+      fabric_rate: target.fabric_rate ? String(target.fabric_rate) : '',
+      avg_top: target.avg_top ? String(target.avg_top) : '',
+      avg_bottom: target.avg_bottom ? String(target.avg_bottom) : '',
+      avg_dupatta: target.avg_dupatta ? String(target.avg_dupatta) : '',
+      custom_pcs: target.custom_pcs ? String(target.custom_pcs) : '',
+      has_inner: Boolean(target.has_inner),
+      inner_avg: target.inner_avg ? String(target.inner_avg) : '',
+      inner_rate: target.inner_rate ? String(target.inner_rate) : '',
+      inner_rate_unit: target.inner_rate_unit || 'PER_MTR',
       colors:
-        entry.colors && entry.colors.length > 0
-          ? entry.colors.map((c) => ({
-              color_name: c.color_name,
-              color_hex: c.color_hex || '#64748b',
-              meters: String(c.meters),
-            }))
+        target.colors && target.colors.length > 0
+          ? target.colors.map((c) => ({
+            color_name: c.color_name,
+            color_hex: c.color_hex || '#64748b',
+            meters: String(c.meters),
+          }))
           : [{ color_name: '', color_hex: '#be185d', meters: '' }],
       size_breakdown:
-        entry.size_breakdown ||
-        createDefaultSizeBreakdown((Number(entry.avg_top) || 0) + (Number(entry.avg_bottom) || 0) + (Number(entry.avg_dupatta) || 0)),
-      notes: entry.notes || '',
+        target.size_breakdown ||
+        createDefaultSizeBreakdown((Number(target.avg_top) || 0) + (Number(target.avg_bottom) || 0) + (Number(target.avg_dupatta) || 0)),
+      notes: target.notes || '',
     });
     setShowModal(true);
   }
@@ -190,10 +223,10 @@ export default function FabricInPage({
     ? form.inner_rate_unit === 'PER_PCS'
       ? Math.round(avgPreview.effectivePcs * Math.max(0, Number(form.inner_rate) || 0) * 100) / 100
       : Math.round(
-          (Number(form.inner_avg) > 0 ? avgPreview.effectivePcs * Number(form.inner_avg) : totalMtr) *
-            Math.max(0, Number(form.inner_rate) || 0) *
-            100
-        ) / 100
+        (Number(form.inner_avg) > 0 ? avgPreview.effectivePcs * Number(form.inner_avg) : totalMtr) *
+        Math.max(0, Number(form.inner_rate) || 0) *
+        100
+      ) / 100
     : 0;
 
   async function handleSubmit(e) {
@@ -491,7 +524,7 @@ export default function FabricInPage({
             </button>
           }
         />
-      ) : (
+      ) : (              
         <>
           {/* Desktop Table */}
           <div className="hidden lg:block bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">

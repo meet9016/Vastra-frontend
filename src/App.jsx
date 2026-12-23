@@ -95,25 +95,97 @@ export default function App() {
     });
   }
 
+  const refreshPage = useCallback(async (targetPage) => {
+    setRefreshing(true);
+    try {
+      if (targetPage === 'dashboard') {
+        const dash = await api.getDashboard();
+        setDashboard(dash);
+      } else if (targetPage === 'fabric-in') {
+        const [fe, p, d] = await Promise.all([
+          api.getFabricEntries(),
+          api.getParties(),
+          api.getDesigns(),
+        ]);
+        setFabricEntries(fe);
+        setParties(p);
+        setDesigns(d);
+      } else if (targetPage === 'step2') {
+        const [tx, d, w] = await Promise.all([
+          api.getTransactions(),
+          api.getDesigns(),
+          api.getWorkers(),
+        ]);
+        setTransactions(tx);
+        setDesigns(d);
+        setWorkers(w);
+      } else if (targetPage === 'designs') {
+        const [d, w] = await Promise.all([
+          api.getDesigns(),
+          api.getWorkers(),
+        ]);
+        setDesigns(d);
+        setWorkers(w);
+      } else if (targetPage === 'masters') {
+        const [p, w] = await Promise.all([
+          api.getParties(),
+          api.getWorkers(),
+        ]);
+        setParties(p);
+        setWorkers(w);
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to load data from API', 'error');
+    } finally {
+      setRefreshing(false);
+    }
+  }, [showToast]);
+
+  const refreshParties = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      setParties(await api.getParties());
+    } catch (err) {
+      showToast(err.message || 'Failed to load parties', 'error');
+    } finally {
+      setRefreshing(false);
+    }
+  }, [showToast]);
+
+  const refreshWorkers = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      setWorkers(await api.getWorkers());
+    } catch (err) {
+      showToast(err.message || 'Failed to load workers', 'error');
+    } finally {
+      setRefreshing(false);
+    }
+  }, [showToast]);
+
   function handleNavigate(nextPage) {
     setPage(nextPage);
     if (nextPage !== 'designs') setSelectedDesignId(null);
+    refreshPage(nextPage);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function openNewFabricIn() {
     setPage('fabric-in');
     setShowFabricModal(true);
+    refreshPage('fabric-in');
   }
 
   function openNewTx(type = 'ISSUE', presetDesignId = '', presetStageId = '') {
     setPage('step2');
     setTxModalState({ open: true, initType: type, presetDesignId, presetStageId, applied: false });
+    refreshPage('step2');
   }
 
   function openDesignDetail(id) {
     setSelectedDesignId(id);
     setPage('designs');
+    refreshPage('designs');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -280,6 +352,8 @@ export default function App() {
                   workers={workers}
                   bilingual={bilingual}
                   onRefresh={() => loadAll(false)}
+                  onRefreshParties={refreshParties}
+                  onRefreshWorkers={refreshWorkers}
                   onToast={showToast}
                 />
               )}

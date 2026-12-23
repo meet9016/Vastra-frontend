@@ -13,11 +13,10 @@ export function SizePills({ pcs, compact = false }) {
         return (
           <span
             key={k}
-            className={`inline-flex items-center gap-1 rounded-lg border font-semibold ${
-              val > 0
-                ? 'bg-violet-50 border-violet-200 text-violet-900'
-                : 'bg-slate-50 border-slate-200 text-slate-400'
-            } ${compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]'}`}
+            className={`inline-flex items-center gap-1 rounded-lg border font-semibold ${val > 0
+              ? 'bg-violet-50 border-violet-200 text-violet-900'
+              : 'bg-slate-50 border-slate-200 text-slate-400'
+              } ${compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]'}`}
           >
             <span className="opacity-70">{k}:</span>
             <span className="font-extrabold">{val}</span>
@@ -101,18 +100,16 @@ export function SizeBreakdownEditor({
           <button
             type="button"
             onClick={() => setMode('ratio')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-              mode === 'ratio' ? 'bg-violet-600 text-white' : 'text-slate-600 hover:bg-slate-50'
-            }`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${mode === 'ratio' ? 'bg-violet-600 text-white' : 'text-slate-600 hover:bg-slate-50'
+              }`}
           >
             By Ratio
           </button>
           <button
             type="button"
             onClick={() => setMode('avg')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-              mode === 'avg' ? 'bg-violet-600 text-white' : 'text-slate-600 hover:bg-slate-50'
-            }`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${mode === 'avg' ? 'bg-violet-600 text-white' : 'text-slate-600 hover:bg-slate-50'
+              }`}
           >
             By Size Avg
           </button>
@@ -237,9 +234,8 @@ export function SizeBreakdownEditor({
               <strong>{formatNum(result.used_mtr)} MTR</strong>
             </span>
             <span
-              className={`font-bold ${
-                result.remaining_mtr < 0 ? 'text-rose-700' : 'text-emerald-700'
-              }`}
+              className={`font-bold ${result.remaining_mtr < 0 ? 'text-rose-700' : 'text-emerald-700'
+                }`}
             >
               {result.remaining_mtr < 0
                 ? `${formatNum(Math.abs(result.remaining_mtr))} MTR short`

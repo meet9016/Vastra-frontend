@@ -48,9 +48,39 @@ export default function Step2Page({
   const [search, setSearch] = useState('');
   const [designFilter, setDesignFilter] = useState('');
   const [workerFilter, setWorkerFilter] = useState('');
+  const [apiTransactions, setApiTransactions] = useState(null);
   const [form, setForm] = useState(() => emptyTx('ISSUE'));
   const [addingWorker, setAddingWorker] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const hasFilters = Boolean(tab !== 'ALL' || search.trim() || designFilter || workerFilter);
+
+  useEffect(() => {
+    if (!hasFilters) {
+      setApiTransactions(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      api
+        .getTransactions({
+          tx_type: tab !== 'ALL' ? tab : undefined,
+          design_id: designFilter || undefined,
+          worker_id: workerFilter || undefined,
+          search: search.trim() || undefined,
+        })
+        .then((rows) => {
+          if (!cancelled) setApiTransactions(rows);
+        })
+        .catch((err) => {
+          if (!cancelled) onToast(err.message || 'Failed to filter transactions', 'error');
+        });
+    }, search.trim() ? 250 : 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [hasFilters, tab, search, designFilter, workerFilter, transactions, onToast]);
 
   // Sync external quick-action trigger (from Dashboard / Design Detail)
   const isModalOpen = Boolean(txModalState?.open);
@@ -113,23 +143,9 @@ export default function Step2Page({
   const selectedDesign = designs.find((d) => String(d.id) === String(activeForm.design_id));
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return transactions.filter((t) => {
-      if (t.tx_type === 'PAYMENT') return false;
-      if (tab !== 'ALL' && t.tx_type !== tab) return false;
-      if (designFilter && String(t.design_id) !== String(designFilter)) return false;
-      if (workerFilter && String(t.worker_id) !== String(workerFilter)) return false;
-      if (q) {
-        const hit =
-          String(t.design_no || '').toLowerCase().includes(q) ||
-          String(t.worker_name || '').toLowerCase().includes(q) ||
-          String(t.challan_no || '').toLowerCase().includes(q) ||
-          String(t.notes || '').toLowerCase().includes(q);
-        if (!hit) return false;
-      }
-      return true;
-    });
-  }, [transactions, tab, search, designFilter, workerFilter]);
+    const source = hasFilters && apiTransactions !== null ? apiTransactions : transactions;
+    return source.filter((t) => t.tx_type !== 'PAYMENT');
+  }, [hasFilters, apiTransactions, transactions]);
 
   const summary = useMemo(() => {
     let issuedPcs = 0;

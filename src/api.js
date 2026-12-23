@@ -4,6 +4,7 @@ const BASE = API_BASE_URL;
 
 async function request(path, options = {}) {
   const res = await fetch(`${BASE}${path}`, {
+    cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
       ...(options.headers || {}),
@@ -42,7 +43,7 @@ export const api = {
 
   // Designs
   getDesigns: (params = {}) => {
-    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v !== undefined)).toString();
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)).toString();
     return request(`/designs${qs ? `?${qs}` : ''}`);
   },
   getDesign: (id) => request(`/designs/${id}`),
@@ -53,7 +54,7 @@ export const api = {
 
   // Fabric In
   getFabricEntries: (params = {}) => {
-    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v !== undefined)).toString();
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)).toString();
     return request(`/fabric-in${qs ? `?${qs}` : ''}`);
   },
   getFabricEntry: (id) => request(`/fabric-in/${id}`),
@@ -63,7 +64,7 @@ export const api = {
 
   // Step 2 Transactions
   getTransactions: (params = {}) => {
-    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v !== undefined)).toString();
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)).toString();
     return request(`/transactions${qs ? `?${qs}` : ''}`);
   },
   createTransaction: (data) => request('/transactions', { method: 'POST', body: JSON.stringify(data) }),

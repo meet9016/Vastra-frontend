@@ -12,7 +12,15 @@ import { api } from '../api';
 import { Badge, EmptyState, Modal } from '../components/UI';
 import { formatDate, formatINR, formatNum, label } from '../utils';
 
-export default function MastersPage({ parties, workers, bilingual, onRefresh, onToast }) {
+export default function MastersPage({
+  parties,
+  workers,
+  bilingual,
+  onRefresh,
+  onRefreshParties,
+  onRefreshWorkers,
+  onToast,
+}) {
   const [tab, setTab] = useState('workers');
   const [partyModal, setPartyModal] = useState(null);
   const [workerModal, setWorkerModal] = useState(null);
@@ -120,7 +128,10 @@ export default function MastersPage({ parties, workers, bilingual, onRefresh, on
       <div className="flex gap-2 bg-white border border-slate-200/80 p-1.5 rounded-2xl w-fit shadow-xs">
         <button
           type="button"
-          onClick={() => setTab('workers')}
+          onClick={() => {
+            setTab('workers');
+            onRefreshWorkers?.();
+          }}
           className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition ${
             tab === 'workers' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
           }`}
@@ -129,7 +140,10 @@ export default function MastersPage({ parties, workers, bilingual, onRefresh, on
         </button>
         <button
           type="button"
-          onClick={() => setTab('parties')}
+          onClick={() => {
+            setTab('parties');
+            onRefreshParties?.();
+          }}
           className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition ${
             tab === 'parties' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
           }`}
