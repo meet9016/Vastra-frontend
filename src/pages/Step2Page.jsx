@@ -10,7 +10,7 @@ import {
   Trash2,
   ClipboardList,
 } from 'lucide-react';
-import { api } from '../api';
+import { api, API_BASE_URL } from '../api';
 import { Badge, EmptyState, Modal } from '../components/UI';
 import { formatDate, formatINR, formatNum, label, todayISO } from '../utils';
 
@@ -336,7 +336,7 @@ export default function Step2Page({
 
         <div className="flex flex-wrap items-center gap-2">
           <a
-            href="/api/transactions/export/csv"
+            href={`${API_BASE_URL}/transactions/export/csv`}
             className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-50"
           >
             <Download className="w-4 h-4" /> CSV
