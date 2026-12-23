@@ -595,9 +595,11 @@ export default function DesignsPage({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            {label('Designs & Costing', 'ડિઝાઇન અને કોસ્ટિંગ', bilingual)}
+            {label('Designs & Costing', 'ડિઝાઇન અને ભાવ', bilingual)}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500">Manage Work 1/2/3 stages, karigar rates, inner (અસ્તર), and landed cost per piece.</p>
+          <p className="text-xs sm:text-sm text-slate-500">
+            {label('Check total meters, set work rates (Work 1/2/3), and see 1 PCS cost.', 'કુલ મીટર, કારીગરના ભાવ (Work 1/2/3) અને ૧ પીસનો ખર્ચ જુઓ.', bilingual)}
+          </p>
         </div>
       </div>
 
@@ -627,8 +629,8 @@ export default function DesignsPage({
       {filtered.length === 0 ? (
         <EmptyState
           icon={Layers}
-          title="No designs found"
-          description="Create a Fabric In entry with a Design No. (e.g. 1103 or 1210) to automatically create it here."
+          title={label('No designs yet', 'હજુ કોઈ ડિઝાઇન નથી', bilingual)}
+          description={label('First add Fabric In with a Design No. It will show here automatically.', 'પહેલા "1. માલ આવ્યો" માં Design No. નાખો, અહીં આપમેળે દેખાશે.', bilingual)}
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

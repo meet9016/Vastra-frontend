@@ -31,28 +31,28 @@ export default function DashboardPage({
 
   const statCards = [
     {
-      title: label('Total Fabric In', 'કુલ ફેબ્રિક', bilingual),
+      title: label('Total Fabric', 'કુલ કાપડ', bilingual),
       value: `${formatNum(kpis.total_mtr)} MTR`,
       sub: `${kpis.entry_count || 0} bills · ${formatINR(kpis.total_fabric_amount)}`,
       icon: Ruler,
       iconBg: 'bg-indigo-50 text-indigo-700',
     },
     {
-      title: label('Active Designs', 'ડિઝાઇન', bilingual),
+      title: label('Total Designs', 'કુલ ડિઝાઇન', bilingual),
       value: `${kpis.design_count || 0}`,
       sub: `${formatNum(kpis.total_planned_pcs, 0)} planned PCS`,
       icon: Layers,
       iconBg: 'bg-slate-100 text-slate-700',
     },
     {
-      title: label('Pending with Work', 'પેન્ડિંગ કામ', bilingual),
+      title: label('Work Pending', 'કારીગર પાસે બાકી', bilingual),
       value: `${formatNum(kpis.pending_pcs)} PCS`,
-      sub: kpis.pending_mtr ? `+ ${formatNum(kpis.pending_mtr)} MTR in work` : `${formatNum(kpis.received_pcs)} PCS received`,
+      sub: kpis.pending_mtr ? `+ ${formatNum(kpis.pending_mtr)} MTR in work` : `${formatNum(kpis.received_pcs)} PCS jama`,
       icon: Clock,
       iconBg: 'bg-amber-50 text-amber-700',
     },
     {
-      title: label('Worker Payable', 'બાકી ચુકવણી', bilingual),
+      title: label('Money to Pay', 'આપવાના બાકી ₹', bilingual),
       value: formatINR(kpis.balance_amount),
       sub: `Paid ${formatINR(kpis.paid_amount)}`,
       icon: IndianRupee,
@@ -62,44 +62,73 @@ export default function DashboardPage({
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      {/* Hero header + Quick actions */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-6 shadow-xs">
+      {/* Simple 3-Step Quick Start */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-6 shadow-xs space-y-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
-            {label('Production Overview', 'ફેબ્રિક પ્રોસેસ', bilingual)}
+          <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">
+            {label('Easy 3-Step Flow', 'સરળ ૩ સ્ટેપ', bilingual)}
           </p>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5 tracking-tight">
-            {label('Fabric In → Work → Jama Ledger', 'ફેબ્રિક ઇન → વર્ક → જમા', bilingual)}
+            {label('What do you want to do today?', 'આજે શું કામ કરવું છે?', bilingual)}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Track color-wise meters, Top/Bottom/Dupatta averages, inner (અસ્તર), karigar rates, and pending balances.
+            {label('Tap any big button below to start quickly.', 'નીચેના મોટા બટન પર ક્લિક કરીને સીધી એન્ટ્રી કરો.', bilingual)}
           </p>
         </div>
 
-        <div className="grid grid-cols-3 lg:flex lg:flex-nowrap gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <button
             type="button"
             onClick={onOpenNewFabricIn}
-            className="flex flex-col sm:flex-row items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800 active:scale-[0.99] transition cursor-pointer"
+            className="flex items-center gap-3.5 p-4 rounded-2xl bg-slate-900 text-white hover:bg-slate-800 active:scale-[0.99] transition cursor-pointer text-left shadow-xs"
           >
-            <PackagePlus className="w-4 h-4 shrink-0" />
-            <span>Fabric In</span>
+            <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <PackagePlus className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold leading-tight">
+                {label('1. Add Fabric In', '૧. માલ આવ્યો', bilingual)}
+              </p>
+              <p className="text-[11px] text-slate-300 mt-0.5">
+                {label('New bill, colors & meters', 'નવું બિલ, કલર અને મીટર', bilingual)}
+              </p>
+            </div>
           </button>
+
           <button
             type="button"
             onClick={() => onOpenNewTx('ISSUE')}
-            className="flex flex-col sm:flex-row items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-semibold hover:bg-indigo-700 active:scale-[0.99] transition cursor-pointer"
+            className="flex items-center gap-3.5 p-4 rounded-2xl bg-indigo-600 text-white hover:bg-indigo-700 active:scale-[0.99] transition cursor-pointer text-left shadow-xs"
           >
-            <Send className="w-4 h-4 shrink-0" />
-            <span>Issue</span>
+            <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <Send className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold leading-tight">
+                {label('2. Give Work (Issue)', '૨. કામ આપ્યું', bilingual)}
+              </p>
+              <p className="text-[11px] text-indigo-100 mt-0.5">
+                {label('Send maal to karigar', 'કારીગરને માલ આપો', bilingual)}
+              </p>
+            </div>
           </button>
+
           <button
             type="button"
             onClick={() => onOpenNewTx('RECEIVE')}
-            className="flex flex-col sm:flex-row items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-semibold hover:bg-emerald-700 active:scale-[0.99] transition cursor-pointer"
+            className="flex items-center gap-3.5 p-4 rounded-2xl bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.99] transition cursor-pointer text-left shadow-xs"
           >
-            <ArrowDownLeft className="w-4 h-4 shrink-0" />
-            <span>{label('Receive', 'જમા', bilingual)}</span>
+            <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <ArrowDownLeft className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold leading-tight">
+                {label('3. Take Back (Jama)', '૩. માલ જમા લો', bilingual)}
+              </p>
+              <p className="text-[11px] text-emerald-100 mt-0.5">
+                {label('Ready pcs back from karigar', 'તૈયાર માલ પાછો લો', bilingual)}
+              </p>
+            </div>
           </button>
         </div>
       </div>
@@ -135,9 +164,11 @@ export default function DashboardPage({
           <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-slate-100">
             <div>
               <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                {label('Design Pipeline', 'ડિઝાઇન સ્ટેટસ', bilingual)}
+                {label('Your Designs', 'તમારી ડિઝાઇન', bilingual)}
               </h2>
-              <p className="text-[11px] sm:text-xs text-slate-500">Click any Design No. to manage Work 1/2/3 & costing</p>
+              <p className="text-[11px] sm:text-xs text-slate-500">
+                {label('Tap any Design No. to check Work & Cost', 'કામ અને ભાવ જોવા કોઈપણ ડિઝાઇન પર ક્લિક કરો', bilingual)}
+              </p>
             </div>
             <button
               type="button"
@@ -214,7 +245,7 @@ export default function DashboardPage({
             <div className="flex items-center gap-2">
               <Users className="w-4 h-4 text-slate-500" />
               <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                {label('Worker Ledger', 'કારીગર હિસાબ', bilingual)}
+                {label('Karigar Hisab', 'કારીગરનો હિસાબ', bilingual)}
               </h2>
             </div>
             <button
@@ -247,7 +278,7 @@ export default function DashboardPage({
                       {formatINR(w.balance_amount)}
                     </p>
                     <p className="text-[10px] font-medium text-slate-400 uppercase">
-                      {w.balance_amount > 0 ? 'Balance' : 'Settled'}
+                      {w.balance_amount > 0 ? label('Baki', 'બાકી', bilingual) : label('OK', 'પૂર્ણ', bilingual)}
                     </p>
                   </div>
                 </div>
@@ -261,14 +292,14 @@ export default function DashboardPage({
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
         <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-slate-100">
           <h2 className="text-sm sm:text-base font-bold text-slate-900">
-            {label('Recent Issue & Receive (Jama)', 'તાજેતરની એન્ટ્રી', bilingual)}
+            {label('Recent Work Entries', 'તાજેતરની એન્ટ્રી', bilingual)}
           </h2>
           <button
             type="button"
             onClick={() => onNavigate('step2')}
             className="text-xs font-semibold text-indigo-700 hover:text-indigo-800 inline-flex items-center gap-0.5 cursor-pointer"
           >
-            Open Step 2 <ChevronRight className="w-3.5 h-3.5" />
+            {label('See All', 'બધું જુઓ', bilingual)} <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
 

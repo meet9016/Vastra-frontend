@@ -345,11 +345,15 @@ export default function Step2Page({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">Step 2</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">
+            {label('Step 2 · Karigar Work', 'સ્ટેપ ૨ · કારીગરનું કામ', bilingual)}
+          </p>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            {label('Issue, Receive & Jama', 'ઇશ્યુ / રિસીવ / જમા', bilingual)}
+            {label('Issue & Jama', 'કામ આપ્યું / જમા લીધું', bilingual)}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500">Select D.No. → Work Stage → Work Person → Per MTR / Per PCS → Total.</p>
+          <p className="text-xs sm:text-sm text-slate-500">
+            {label('Pick Design → Karigar → PCS or MTR → Qty & Rate.', 'ડિઝાઇન → કારીગર → પીસ/મીટર → નંગ અને ભાવ પસંદ કરો.', bilingual)}
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -362,16 +366,16 @@ export default function Step2Page({
           <button
             type="button"
             onClick={() => openModal('ISSUE')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-semibold hover:bg-indigo-700 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold hover:bg-indigo-700 cursor-pointer"
           >
-            <Send className="w-4 h-4" /> Issue
+            <Send className="w-4 h-4" /> {label('Give Work', 'આપ્યું', bilingual)}
           </button>
           <button
             type="button"
             onClick={() => openModal('RECEIVE')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-semibold hover:bg-emerald-700 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-bold hover:bg-emerald-700 cursor-pointer"
           >
-            <ArrowDownLeft className="w-4 h-4" /> {label('Receive', 'જમા', bilingual)}
+            <ArrowDownLeft className="w-4 h-4" /> {label('Take Back', 'જમા લો', bilingual)}
           </button>
         </div>
       </div>
@@ -661,14 +665,14 @@ export default function Step2Page({
           {/* Segmented Type Selector */}
           <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
             {[
-              { id: 'ISSUE', text: 'Issue', cls: 'bg-indigo-600 text-white shadow-xs' },
-              { id: 'RECEIVE', text: label('Receive', 'જમા', bilingual), cls: 'bg-emerald-600 text-white shadow-xs' },
+              { id: 'ISSUE', text: label('Give Work (Issue)', 'કામ આપ્યું', bilingual), cls: 'bg-indigo-600 text-white shadow-xs' },
+              { id: 'RECEIVE', text: label('Take Back (Jama)', 'માલ જમા લીધો', bilingual), cls: 'bg-emerald-600 text-white shadow-xs' },
             ].map((opt) => (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => setForm((p) => ({ ...p, tx_type: opt.id }))}
-                className={`py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer ${
+                className={`py-2.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer ${
                   activeForm.tx_type === opt.id ? opt.cls : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -679,7 +683,9 @@ export default function Step2Page({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Select D.No. (Design)</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {label('1. Which Design? (D.No.)', '૧. કઈ ડિઝાઇન?', bilingual)}
+              </label>
               <select
                 value={activeForm.design_id}
                 onChange={(e) => setForm((p) => ({ ...p, design_id: e.target.value, stage_id: '' }))}
@@ -752,7 +758,9 @@ export default function Step2Page({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-bold text-slate-700">{label('Work Person', 'કારીગર', bilingual)} *</label>
+                <label className="text-xs font-bold text-slate-700">
+                  {label('2. Karigar Name', '૨. કારીગરનું નામ', bilingual)} *
+                </label>
                 <button
                   type="button"
                   onClick={() => setAddingWorker((v) => !v)}
@@ -798,11 +806,13 @@ export default function Step2Page({
 
           {/* Rate Unit Toggle */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Rate Unit</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              {label('3. Count by PCS or MTR?', '૩. પીસ કે મીટર?', bilingual)}
+            </label>
             <div className="grid grid-cols-2 gap-2">
               {[
-                { id: 'PER_PCS', text: 'Per PCS' },
-                { id: 'PER_MTR', text: 'Per MTR' },
+                { id: 'PER_PCS', text: label('Per PCS', 'પીસ પ્રમાણે', bilingual) },
+                { id: 'PER_MTR', text: label('Per MTR', 'મીટર પ્રમાણે', bilingual) },
               ].map((u) => (
                 <button
                   key={u.id}
@@ -820,7 +830,11 @@ export default function Step2Page({
             </div>
           </div>
 
-          <div className={`grid ${activeForm.tx_type === 'RECEIVE' ? 'grid-cols-3' : 'grid-cols-2'} gap-3`}>
+          <div>
+            <p className="text-xs font-bold text-slate-700 mb-1.5">
+              {label('4. Enter Qty & Rate', '૪. નંગ/મીટર અને ભાવ લખો', bilingual)}
+            </p>
+            <div className={`grid ${activeForm.tx_type === 'RECEIVE' ? 'grid-cols-3' : 'grid-cols-2'} gap-3`}>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 Qty ({activeForm.rate_unit === 'PER_MTR' ? 'MTR' : 'PCS'}) *
@@ -863,6 +877,7 @@ export default function Step2Page({
                 />
               </div>
             )}
+            </div>
           </div>
 
           <div>

@@ -461,11 +461,15 @@ export default function FabricInPage({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">Step 1</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">
+            {label('Step 1 · Maal Aavyo', 'સ્ટેપ ૧ · માલ આવ્યો', bilingual)}
+          </p>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
             {label('Fabric In', 'ફેબ્રિક ઇન', bilingual)}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500">Party, Bill No, multi-color MTR, Average PCS, Rate & Inner (અસ્તર).</p>
+          <p className="text-xs sm:text-sm text-slate-500">
+            {label('Add party bill, colors, meters, average & fabric rate.', 'પાર્ટી બિલ, કલર, મીટર, સરેરાશ અને કાપડનો ભાવ અહીં ઉમેરો.', bilingual)}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <a
@@ -478,10 +482,10 @@ export default function FabricInPage({
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800 cursor-pointer flex-1 sm:flex-none justify-center"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-bold hover:bg-slate-800 cursor-pointer flex-1 sm:flex-none justify-center"
           >
             <PackagePlus className="w-4 h-4" />
-            Add Fabric In
+            {label('Add New Fabric', 'નવો માલ ઉમેરો', bilingual)}
           </button>
         </div>
       </div>
@@ -789,107 +793,122 @@ export default function FabricInPage({
           </div>
         }
       >
-        <form id="fabric-in-form" onSubmit={handleSubmit} className="space-y-5">
-          {/* Basic Details */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-bold text-slate-700">{label('Party Name', 'Party નામ', bilingual)} *</label>
-                <button
-                  type="button"
-                  onClick={() => setAddingParty((v) => !v)}
-                  className="text-[11px] font-semibold text-indigo-700 hover:underline cursor-pointer"
-                >
-                  {addingParty ? 'Select existing' : '+ New Party'}
-                </button>
-              </div>
-              {addingParty ? (
-                <input
-                  type="text"
-                  value={form.party_name}
-                  onChange={(e) => setForm((p) => ({ ...p, party_name: e.target.value }))}
-                  placeholder="Enter new party name"
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
-                />
-              ) : (
-                <select
-                  value={form.party_id}
-                  onChange={(e) => setForm((p) => ({ ...p, party_id: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white"
-                >
-                  <option value="">Select Party...</option>
-                  {parties.map((p) => (
-                    <option key={p.id} value={p.id}>{label(p.name, p.name_gu, bilingual)}</option>
-                  ))}
-                </select>
-              )}
+        <form id="fabric-in-form" onSubmit={handleSubmit} className="space-y-4">
+          {/* 1. Basic Details */}
+          <div className="border border-slate-200/80 rounded-2xl p-3.5 sm:p-4 space-y-3 bg-white">
+            <div className="flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-extrabold flex items-center justify-center shrink-0">1</span>
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900">
+                {label('Party & Bill Details', 'પાર્ટી અને બિલની વિગત', bilingual)}
+              </h3>
             </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Design No. (D.No.) *</label>
-              <input
-                list="design-no-list"
-                type="text"
-                value={form.design_no}
-                onChange={(e) => setForm((p) => ({ ...p, design_no: e.target.value }))}
-                onBlur={(e) => handleDesignBlur(e.target.value)}
-                placeholder="e.g. 1103 or 1210"
-                className="w-full px-3 py-2 text-sm font-semibold border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
-              />
-              <datalist id="design-no-list">
-                {designs.map((d) => (
-                  <option key={d.id} value={d.design_no} />
-                ))}
-              </datalist>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Bill No. (Optional)</label>
-              <div className="relative">
-                <input
-                  type="text"
-                  value={form.bill_no}
-                  onChange={(e) => setForm((p) => ({ ...p, bill_no: e.target.value }))}
-                  placeholder="Optional bill / invoice no."
-                  className="w-full pl-3 pr-9 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
-                />
-                {form.bill_no && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-bold text-slate-700">{label('Party Name', 'Party નામ', bilingual)} *</label>
                   <button
                     type="button"
-                    onClick={() => setForm((p) => ({ ...p, bill_no: '' }))}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
-                    title="Clear Bill No"
+                    onClick={() => setAddingParty((v) => !v)}
+                    className="text-[11px] font-semibold text-indigo-700 hover:underline cursor-pointer"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    {addingParty ? 'Select existing' : '+ New Party'}
                   </button>
+                </div>
+                {addingParty ? (
+                  <input
+                    type="text"
+                    value={form.party_name}
+                    onChange={(e) => setForm((p) => ({ ...p, party_name: e.target.value }))}
+                    placeholder="Enter new party name"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                  />
+                ) : (
+                  <select
+                    value={form.party_id}
+                    onChange={(e) => setForm((p) => ({ ...p, party_id: e.target.value }))}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white"
+                  >
+                    <option value="">Select Party...</option>
+                    {parties.map((p) => (
+                      <option key={p.id} value={p.id}>{label(p.name, p.name_gu, bilingual)}</option>
+                    ))}
+                  </select>
                 )}
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Date</label>
-              <input
-                type="date"
-                value={form.entry_date}
-                onChange={(e) => setForm((p) => ({ ...p, entry_date: e.target.value }))}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
-              />
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Design No. (D.No.) *</label>
+                <input
+                  list="design-no-list"
+                  type="text"
+                  value={form.design_no}
+                  onChange={(e) => setForm((p) => ({ ...p, design_no: e.target.value }))}
+                  onBlur={(e) => handleDesignBlur(e.target.value)}
+                  placeholder="e.g. 1103 or 1210"
+                  className="w-full px-3 py-2 text-sm font-semibold border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                />
+                <datalist id="design-no-list">
+                  {designs.map((d) => (
+                    <option key={d.id} value={d.design_no} />
+                  ))}
+                </datalist>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Bill No. (Optional)</label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={form.bill_no}
+                    onChange={(e) => setForm((p) => ({ ...p, bill_no: e.target.value }))}
+                    placeholder="Optional bill / invoice no."
+                    className="w-full pl-3 pr-9 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                  />
+                  {form.bill_no && (
+                    <button
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, bill_no: '' }))}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                      title="Clear Bill No"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Date</label>
+                <input
+                  type="date"
+                  value={form.entry_date}
+                  onChange={(e) => setForm((p) => ({ ...p, entry_date: e.target.value }))}
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                />
+              </div>
             </div>
           </div>
 
-          {/* Color & MTR Rows (+) */}
+          {/* 2. Color & MTR Rows (+) */}
           <div className="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 sm:p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-xs sm:text-sm font-bold text-slate-900">Color &amp; MTR Rows (+)</h3>
-                <p className="text-[11px] text-slate-500">Add as many colors as received — Total MTR calculates automatically.</p>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">2</span>
+                <div>
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900">
+                    {label('Colors & Meters', 'કલર અને મીટર', bilingual)}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    {label('Tap + Add Color for each color.', 'દરેક કલર માટે + કલર ઉમેરો.', bilingual)}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={addColorRow}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 cursor-pointer shrink-0"
               >
-                <Plus className="w-3.5 h-3.5" /> Add Color
+                <Plus className="w-3.5 h-3.5" /> {label('Add Color', 'કલર ઉમેરો', bilingual)}
               </button>
             </div>
 
@@ -950,11 +969,14 @@ export default function FabricInPage({
             </div>
           </div>
 
-          {/* Average Calculator (TOP / Bottom / Dupatta) */}
+          {/* 3. Average Calculator (TOP / Bottom / Dupatta) */}
           <div className="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-3.5 sm:p-4 space-y-3">
             <div className="flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">3</span>
               <Calculator className="w-4 h-4 text-indigo-700" />
-              <h3 className="text-xs sm:text-sm font-bold text-slate-900">Average &amp; PCS Calculator</h3>
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900">
+                {label('Average & Total PCS', 'સરેરાશ અને કુલ પીસ', bilingual)}
+              </h3>
             </div>
 
             <div className="grid grid-cols-3 gap-2.5">
@@ -998,19 +1020,19 @@ export default function FabricInPage({
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
               <div className="bg-white rounded-xl p-2.5 border border-indigo-100">
-                <p className="text-slate-500">Full Set Avg</p>
+                <p className="text-slate-500">{label('1 Set Avg', '૧ સેટ મીટર', bilingual)}</p>
                 <p className="font-extrabold text-slate-900 text-sm">{avgPreview.combined} MTR</p>
               </div>
               <div className="bg-white rounded-xl p-2.5 border border-indigo-100">
-                <p className="text-slate-500">Auto Full Sets</p>
+                <p className="text-slate-500">{label('Auto PCS', 'અંદાજિત પીસ', bilingual)}</p>
                 <p className="font-extrabold text-indigo-700 text-sm">{avgPreview.estFullPcs} PCS</p>
               </div>
               <div className="bg-white rounded-xl p-2.5 border border-indigo-100">
-                <p className="text-slate-500">If TOP Only</p>
+                <p className="text-slate-500">{label('Only TOP', 'ફક્ત ટોપ', bilingual)}</p>
                 <p className="font-bold text-slate-800 text-sm">{avgPreview.estTopPcs} PCS</p>
               </div>
               <div className="bg-white rounded-xl p-2.5 border border-indigo-100">
-                <p className="text-slate-500">Target Override</p>
+                <p className="text-slate-500">{label('Custom PCS', 'જાતે પીસ લખો', bilingual)}</p>
                 <input
                   type="number"
                   min="0"
@@ -1031,89 +1053,99 @@ export default function FabricInPage({
             bilingual={bilingual}
           />
 
-          {/* Fabric Rate & Inner (અસ્તર) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
-              <h3 className="text-xs sm:text-sm font-bold text-slate-900">Fabric Rate</h3>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">Rate per MTR (₹)</label>
-                <input
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={form.fabric_rate}
-                  onChange={(e) => setForm((p) => ({ ...p, fabric_rate: e.target.value }))}
-                  placeholder="e.g. 115"
-                  className="w-full px-3 py-2 text-sm font-semibold border border-slate-200 rounded-xl outline-none focus:border-indigo-500"
-                />
-              </div>
-              <div className="flex justify-between text-xs pt-1">
-                <span className="text-slate-500">Fabric Total ({formatNum(totalMtr)} × ₹{formatNum(form.fabric_rate)})</span>
-                <strong className="text-emerald-700">{formatINR(fabricAmount)}</strong>
-              </div>
+          {/* 5. Fabric Rate & Inner (અસ્તર) */}
+          <div className="border border-slate-200 rounded-2xl p-3.5 sm:p-4 space-y-3 bg-white">
+            <div className="flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">5</span>
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900">
+                {label('Fabric Price & Astar (Inner)', 'કાપડનો ભાવ અને અસ્તર', bilingual)}
+              </h3>
             </div>
-
-            <div className="border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs sm:text-sm font-bold text-slate-900">{label('Inner', 'અસ્તર', bilingual)}</h3>
-                <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+                <h4 className="text-xs sm:text-sm font-bold text-slate-900">{label('Fabric Rate', 'કાપડનો ભાવ', bilingual)}</h4>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                    {label('Price per Meter (₹)', '૧ મીટરનો ભાવ (₹)', bilingual)}
+                  </label>
                   <input
-                    type="checkbox"
-                    checked={form.has_inner}
-                    onChange={(e) => setForm((p) => ({ ...p, has_inner: e.target.checked }))}
-                    className="w-4 h-4 accent-indigo-600 rounded"
+                    type="number"
+                    step="any"
+                    min="0"
+                    value={form.fabric_rate}
+                    onChange={(e) => setForm((p) => ({ ...p, fabric_rate: e.target.value }))}
+                    placeholder="e.g. 115"
+                    className="w-full px-3 py-2 text-sm font-semibold border border-slate-200 rounded-xl outline-none focus:border-indigo-500"
                   />
-                  <span>Include Inner</span>
-                </label>
+                </div>
+                <div className="flex justify-between text-xs pt-1">
+                  <span className="text-slate-500">Fabric Total ({formatNum(totalMtr)} × ₹{formatNum(form.fabric_rate)})</span>
+                  <strong className="text-emerald-700">{formatINR(fabricAmount)}</strong>
+                </div>
               </div>
-              {form.has_inner ? (
-                <>
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="col-span-1">
-                      <label className="block text-[10px] font-semibold text-slate-500 mb-1">Avg/PC</label>
-                      <input
-                        type="number"
-                        step="any"
-                        min="0"
-                        value={form.inner_avg}
-                        onChange={(e) => setForm((p) => ({ ...p, inner_avg: e.target.value }))}
-                        placeholder="1.80"
-                        disabled={form.inner_rate_unit === 'PER_PCS'}
-                        className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg outline-none disabled:bg-slate-100"
-                      />
+
+              <div className="border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs sm:text-sm font-bold text-slate-900">{label('Inner', 'અસ્તર', bilingual)}</h4>
+                  <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={form.has_inner}
+                      onChange={(e) => setForm((p) => ({ ...p, has_inner: e.target.checked }))}
+                      className="w-4 h-4 accent-indigo-600 rounded"
+                    />
+                    <span>Include Inner</span>
+                  </label>
+                </div>
+                {form.has_inner ? (
+                  <>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="col-span-1">
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Avg/PC</label>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          value={form.inner_avg}
+                          onChange={(e) => setForm((p) => ({ ...p, inner_avg: e.target.value }))}
+                          placeholder="1.80"
+                          disabled={form.inner_rate_unit === 'PER_PCS'}
+                          className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg outline-none disabled:bg-slate-100"
+                        />
+                      </div>
+                      <div className="col-span-1">
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Rate (₹)</label>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          value={form.inner_rate}
+                          onChange={(e) => setForm((p) => ({ ...p, inner_rate: e.target.value }))}
+                          placeholder="24"
+                          className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg outline-none"
+                        />
+                      </div>
+                      <div className="col-span-1">
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Unit</label>
+                        <select
+                          value={form.inner_rate_unit}
+                          onChange={(e) => setForm((p) => ({ ...p, inner_rate_unit: e.target.value }))}
+                          className="w-full px-1.5 py-1.5 text-xs border border-slate-200 rounded-lg outline-none bg-white"
+                        >
+                          <option value="PER_MTR">/ MTR</option>
+                          <option value="PER_PCS">/ PCS</option>
+                        </select>
+                      </div>
                     </div>
-                    <div className="col-span-1">
-                      <label className="block text-[10px] font-semibold text-slate-500 mb-1">Rate (₹)</label>
-                      <input
-                        type="number"
-                        step="any"
-                        min="0"
-                        value={form.inner_rate}
-                        onChange={(e) => setForm((p) => ({ ...p, inner_rate: e.target.value }))}
-                        placeholder="24"
-                        className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg outline-none"
-                      />
+                    <div className="flex justify-between text-xs pt-1">
+                      <span className="text-slate-500">Est. Inner Cost</span>
+                      <strong className="text-emerald-700">{formatINR(innerAmount)}</strong>
                     </div>
-                    <div className="col-span-1">
-                      <label className="block text-[10px] font-semibold text-slate-500 mb-1">Unit</label>
-                      <select
-                        value={form.inner_rate_unit}
-                        onChange={(e) => setForm((p) => ({ ...p, inner_rate_unit: e.target.value }))}
-                        className="w-full px-1.5 py-1.5 text-xs border border-slate-200 rounded-lg outline-none bg-white"
-                      >
-                        <option value="PER_MTR">/ MTR</option>
-                        <option value="PER_PCS">/ PCS</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div className="flex justify-between text-xs pt-1">
-                    <span className="text-slate-500">Est. Inner Cost</span>
-                    <strong className="text-emerald-700">{formatINR(innerAmount)}</strong>
-                  </div>
-                </>
-              ) : (
-                <p className="text-xs text-slate-400 py-3">Toggle on if this design uses cotton/crepe inner (અસ્તર).</p>
-              )}
+                  </>
+                ) : (
+                  <p className="text-xs text-slate-400 py-3">Toggle on if this design uses cotton/crepe inner (અસ્તર).</p>
+                )}
+              </div>
             </div>
           </div>
 

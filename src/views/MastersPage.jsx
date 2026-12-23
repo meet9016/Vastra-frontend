@@ -107,9 +107,11 @@ export default function MastersPage({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            {label('Parties & Work Persons', 'પાર્ટી અને કારીગર', bilingual)}
+            {label('Parties & Karigar', 'પાર્ટી અને કારીગરનો હિસાબ', bilingual)}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500">Supplier directory & running karigar jama/balance ledgers.</p>
+          <p className="text-xs sm:text-sm text-slate-500">
+            {label('See pending work, paid money, and balance left.', 'બાકી કામ, આપેલા રૂપિયા અને બાકી હિસાબ અહીં જુઓ.', bilingual)}
+          </p>
         </div>
 
         <button
@@ -122,7 +124,7 @@ export default function MastersPage({
           className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          {tab === 'workers' ? 'Add Work Person' : 'Add Party'}
+          {tab === 'workers' ? label('Add Karigar', 'નવો કારીગર', bilingual) : label('Add Party', 'નવી પાર્ટી', bilingual)}
         </button>
       </div>
 
@@ -389,15 +391,15 @@ export default function MastersPage({
                 </p>
               </div>
               <div className="bg-emerald-50 rounded-xl p-2.5">
-                <p className="text-emerald-700">Payable (Jama)</p>
+                <p className="text-emerald-700">{label('Work Total (Jama)', 'કુલ કામ (જમા)', bilingual)}</p>
                 <p className="font-extrabold text-emerald-900">{formatINR(ledgerData.summary.payable_amount)}</p>
               </div>
               <div className="bg-sky-50 rounded-xl p-2.5">
-                <p className="text-sky-700">Paid</p>
+                <p className="text-sky-700">{label('Paid Money', 'આપેલા રૂપિયા', bilingual)}</p>
                 <p className="font-extrabold text-sky-900">{formatINR(ledgerData.summary.paid_amount)}</p>
               </div>
               <div className="bg-amber-50 rounded-xl p-2.5">
-                <p className="text-amber-700">Balance</p>
+                <p className="text-amber-700">{label('Left to Pay', 'બાકી રૂપિયા', bilingual)}</p>
                 <p className="font-extrabold text-amber-900">{formatINR(ledgerData.summary.balance_amount)}</p>
               </div>
             </div>

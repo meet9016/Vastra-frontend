@@ -21,10 +21,10 @@ import MastersPage from './views/MastersPage';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Home', labelGu: 'હોમ', icon: Home },
-  { id: 'fabric-in', label: 'Fabric In', labelGu: 'ફેબ્રિક ઇન', icon: PackagePlus },
-  { id: 'step2', label: 'Step 2', labelGu: 'ઇશ્યુ/જમા', icon: ArrowLeftRight },
-  { id: 'designs', label: 'Designs', labelGu: 'ડિઝાઇન', icon: Layers },
-  { id: 'masters', label: 'Ledger', labelGu: 'હિસાબ', icon: Users },
+  { id: 'fabric-in', label: '1. Fabric In', labelGu: 'માલ આવ્યો', icon: PackagePlus },
+  { id: 'step2', label: '2. Issue / Jama', labelGu: 'આપ્યું / જમા', icon: ArrowLeftRight },
+  { id: 'designs', label: '3. Designs', labelGu: 'ડિઝાઇન', icon: Layers },
+  { id: 'masters', label: '4. Hisab', labelGu: 'પાર્ટી / કારીગર', icon: Users },
 ];
 
 export default function App() {
@@ -205,7 +205,7 @@ export default function App() {
             </div>
             <div>
               <p className="text-base font-extrabold tracking-tight leading-none">VastraFlow</p>
-              <p className="text-[11px] text-slate-400 mt-1">Fabric ERP &amp; Jama</p>
+              <p className="text-[11px] text-slate-400 mt-1">Kapad, Karigar &amp; Hisab</p>
             </div>
           </div>
         </div>
@@ -219,7 +219,7 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => handleNavigate(item.id)}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer ${
+                className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition cursor-pointer ${
                   active
                     ? 'bg-indigo-600 text-white shadow-sm'
                     : 'text-slate-300 hover:bg-white/8 hover:text-white'
@@ -227,8 +227,8 @@ export default function App() {
               >
                 <Icon className="w-4 h-4 shrink-0" />
                 <span className="flex-1 text-left">
-                  {item.label}
-                  {bilingual && <span className="text-[11px] opacity-75 ml-1.5 font-medium">{item.labelGu}</span>}
+                  <span className="block leading-tight">{item.label}</span>
+                  {bilingual && <span className="block text-[11px] opacity-75 font-medium mt-0.5">{item.labelGu}</span>}
                 </span>
               </button>
             );
@@ -255,7 +255,7 @@ export default function App() {
             className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-white/8 cursor-pointer transition"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            Refresh Data
+            {bilingual ? 'Refresh (રીફ્રેશ)' : 'Refresh Data'}
           </button>
         </div>
       </aside>

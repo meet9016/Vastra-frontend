@@ -70,13 +70,14 @@ export function SimpleSizeBreakdownEditor({
   return (
     <div className="bg-violet-50/50 border border-violet-200/70 rounded-2xl p-3.5 sm:p-4 space-y-3">
       <div className="flex items-center gap-2">
+        <span className="w-6 h-6 rounded-full bg-violet-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">4</span>
         <Ruler className="w-4 h-4 text-violet-700 shrink-0" />
         <div>
           <h3 className="text-xs sm:text-sm font-bold text-slate-900">
             {label('Size Breakdown (S, M, L, XL, XXL)', 'સાઈઝ પ્રમાણે પીસ', bilingual)}
           </h3>
           <p className="text-[11px] text-slate-500">
-            Enter PCS directly per size. Total cannot exceed{' '}
+            {label('Optional: enter PCS per size. Max total:', 'દરેક સાઈઝના પીસ લખો. વધુમાં વધુ:', bilingual)}{' '}
             <strong className="text-slate-700">{maxTotal} PCS</strong>.
           </p>
         </div>
