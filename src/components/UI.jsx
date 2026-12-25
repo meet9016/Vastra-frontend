@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { X, Printer, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, Printer, CheckCircle2, AlertCircle, AlertTriangle, Trash2 } from 'lucide-react';
 
 export function Modal({ open, onClose, title, subtitle, maxWidth = 'max-w-2xl', children, footer }) {
   useEffect(() => {
@@ -154,6 +154,56 @@ export function PrintSlipModal({ slip, onClose }) {
     >
       <div id="print-slip-area" className="border border-slate-200 rounded-xl p-5 bg-white text-slate-900">
         {slip.content}
+      </div>
+    </Modal>
+  );
+}
+
+export function ConfirmDeleteModal({
+  open,
+  onClose,
+  onConfirm,
+  title = 'Delete Entry',
+  message = 'Are you sure you want to delete this entry? This action cannot be undone.',
+  confirmLabel = 'Delete',
+  cancelLabel = 'Cancel',
+  loading = false,
+}) {
+  if (!open) return null;
+
+  return (
+    <Modal
+      open={open}
+      onClose={loading ? undefined : onClose}
+      title={title}
+      maxWidth="max-w-md"
+      footer={
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            disabled={loading}
+            onClick={onClose}
+            className="px-4 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={onConfirm}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-white bg-rose-600 rounded-xl hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
+          >
+            <Trash2 className="w-4 h-4" />
+            {loading ? 'Deleting...' : confirmLabel}
+          </button>
+        </div>
+      }
+    >
+      <div className="flex items-start gap-3">
+        <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <AlertTriangle className="w-5 h-5" />
+        </div>
+        <p className="text-sm text-slate-600 leading-relaxed pt-1">{message}</p>
       </div>
     </Modal>
   );

@@ -13,7 +13,7 @@ import {
   ClipboardList,
 } from 'lucide-react';
 import { api, API_BASE_URL } from '../api';
-import { Badge, EmptyState, Modal } from '../components/UI';
+import { Badge, ConfirmDeleteModal, EmptyState, Modal } from '../components/UI';
 import { formatDate, formatINR, formatNum, label, todayISO } from '../utils';
 
 function emptyTx(type = 'ISSUE', defaultDesignId = '') {
@@ -54,6 +54,8 @@ export default function Step2Page({
   const [form, setForm] = useState(() => emptyTx('ISSUE'));
   const [addingWorker, setAddingWorker] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const hasFilters = Boolean(tab !== 'ALL' || search.trim() || designFilter || workerFilter);
 
@@ -265,14 +267,22 @@ export default function Step2Page({
     }
   }
 
-  async function handleDelete(t) {
-    if (!window.confirm(`Delete this ${t.tx_type} entry for ${t.worker_name}?`)) return;
+  function handleDelete(t) {
+    setDeleteTarget(t);
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await api.deleteTransaction(t.id);
+      await api.deleteTransaction(deleteTarget.id);
+      setDeleteTarget(null);
       onToast('Transaction deleted.');
       await onRefresh();
     } catch (err) {
       onToast(err.message, 'error');
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -903,6 +913,21 @@ export default function Step2Page({
           </div>
         </form>
       </Modal>
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        loading={deleting}
+        title={label('Delete Entry', 'એન્ટ્રી ડિલીટ કરો', bilingual)}
+        message={
+          deleteTarget
+            ? `Are you sure you want to delete this ${deleteTarget.tx_type} entry for ${deleteTarget.worker_name}?`
+            : ''
+        }
+        confirmLabel={label('Delete', 'ડિલીટ કરો', bilingual)}
+        cancelLabel={label('Cancel', 'રદ કરો', bilingual)}
+      />
     </div>
   );
 }

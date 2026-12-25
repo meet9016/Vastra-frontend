@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,7 +16,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { api, API_BASE_URL } from '../api';
-import { Badge, EmptyState, Modal } from '../components/UI';
+import { Badge, ConfirmDeleteModal, EmptyState, Modal } from '../components/UI';
 import { SizePills } from '../components/SizeBreakdown';
 import {
   COLOR_PRESETS,
@@ -110,6 +110,9 @@ export default function FabricInPage({
   const [addingParty, setAddingParty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pcsDraft, setPcsDraft] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const lastStepAdvanceRef = useRef(0);
 
   const hasFilters = Boolean(search.trim() || partyFilter || designFilter);
 
@@ -493,8 +496,13 @@ export default function FabricInPage({
     setForm((p) => ({ ...p, [field]: rawValue }));
   }
 
-  function goNext() {
+  function goNext(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     if (!validateStep(formStep)) return;
+    lastStepAdvanceRef.current = Date.now();
     setFormStep((s) => Math.min(3, s + 1));
   }
 
@@ -506,6 +514,9 @@ export default function FabricInPage({
     e.preventDefault();
     if (formStep < 3) {
       goNext();
+      return;
+    }
+    if (Date.now() - lastStepAdvanceRef.current < 400) {
       return;
     }
     const cleanedColors = form.colors
@@ -603,14 +614,22 @@ export default function FabricInPage({
     }
   }
 
-  async function handleDelete(entry) {
-    if (!window.confirm(`Delete Fabric In entry for D.No. ${entry.design_no} (${formatNum(entry.total_mtr)} MTR)?`)) return;
+  function handleDelete(entry) {
+    setDeleteTarget(entry);
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await api.deleteFabricEntry(entry.id);
+      await api.deleteFabricEntry(deleteTarget.id);
+      setDeleteTarget(null);
       onToast('Fabric In entry deleted.');
       await onRefresh();
     } catch (err) {
       onToast(err.message, 'error');
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -1092,6 +1111,7 @@ export default function FabricInPage({
 
               {formStep < 3 ? (
                 <button
+                  key="step-next-btn"
                   type="button"
                   onClick={goNext}
                   className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 cursor-pointer"
@@ -1101,6 +1121,7 @@ export default function FabricInPage({
                 </button>
               ) : (
                 <button
+                  key="step-save-btn"
                   type="submit"
                   form="fabric-in-form"
                   disabled={saving}
@@ -1644,6 +1665,21 @@ export default function FabricInPage({
 
         </form>
       </Modal>
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        loading={deleting}
+        title={label('Delete Fabric In Entry', 'ફેબ્રિક ઇન ડિલીટ કરો', bilingual)}
+        message={
+          deleteTarget
+            ? `Are you sure you want to delete Fabric In entry for D.No. ${deleteTarget.design_no} (${formatNum(deleteTarget.total_mtr)} MTR)?`
+            : ''
+        }
+        confirmLabel={label('Delete', 'ડિલીટ કરો', bilingual)}
+        cancelLabel={label('Cancel', 'રદ કરો', bilingual)}
+      />
     </div>
   );
 }
