@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { api, API_BASE_URL } from '../api';
 import { Badge, EmptyState, Modal } from '../components/UI';
-import { SimpleSizeBreakdownEditor, SizePills } from '../components/SizeBreakdown';
+import { SizePills } from '../components/SizeBreakdown';
 import {
   COLOR_PRESETS,
   SIZE_KEYS,
@@ -27,9 +27,28 @@ import {
   formatDate,
   formatINR,
   formatNum,
+  getColorRowOptions,
   label,
   todayISO,
 } from '../utils';
+
+const PART_TO_FIELD = {
+  top: 'top_color',
+  bottom: 'bottom_color',
+  dupatta: 'dupatta_color',
+};
+
+function syncPartColorNames(colors) {
+  const fields = { top_color: '', bottom_color: '', dupatta_color: '' };
+  for (const c of colors) {
+    const name = String(c?.color_name || '').trim();
+    const parts = Array.isArray(c?.parts) ? c.parts : [];
+    for (const p of parts) {
+      if (PART_TO_FIELD[p]) fields[PART_TO_FIELD[p]] = name;
+    }
+  }
+  return fields;
+}
 
 function emptyForm() {
   return {
@@ -40,15 +59,21 @@ function emptyForm() {
     party_name: '',
     design_no: '',
     fabric_rate: '',
-    avg_top: '1.20',
-    avg_bottom: '1.40',
-    avg_dupatta: '1.15',
+    avg_top: '',
+    avg_bottom: '',
+    avg_dupatta: '',
+    top_color: '',
+    bottom_color: '',
+    dupatta_color: '',
+    custom_top_pcs: '',
+    custom_bottom_pcs: '',
+    custom_dupatta_pcs: '',
     custom_pcs: '',
     has_inner: false,
     inner_avg: '',
     inner_rate: '',
     inner_rate_unit: 'PER_MTR',
-    colors: [{ color_name: '', color_hex: '#be185d', meters: '' }],
+    colors: [{ color_name: '', color_hex: '#be185d', meters: '', parts: [] }],
     size_breakdown: {
       ...createDefaultSizeBreakdown(3.75),
       mode: 'avg',
@@ -62,8 +87,6 @@ const FORM_STEPS = [
   { num: 1, title: 'Party', titleGu: 'પાર્ટી' },
   { num: 2, title: 'Colors', titleGu: 'કલર' },
   { num: 3, title: 'Avg', titleGu: 'સરેરાશ' },
-  { num: 4, title: 'Sizes', titleGu: 'સાઈઝ' },
-  { num: 5, title: 'Price', titleGu: 'ભાવ' },
 ];
 
 export default function FabricInPage({
@@ -86,6 +109,7 @@ export default function FabricInPage({
   const [formStep, setFormStep] = useState(1);
   const [addingParty, setAddingParty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [pcsDraft, setPcsDraft] = useState(null);
 
   const hasFilters = Boolean(search.trim() || partyFilter || designFilter);
 
@@ -143,6 +167,7 @@ export default function FabricInPage({
 
   function openCreate() {
     setForm(emptyForm());
+    setPcsDraft(null);
     setFormStep(1);
     setAddingParty(parties.length === 0);
     setShowModal(true);
@@ -157,6 +182,7 @@ export default function FabricInPage({
       onToast(err.message || 'Could not refresh entry details', 'error');
     }
     setAddingParty(false);
+    setPcsDraft(null);
     setFormStep(1);
     setForm({
       id: target.id,
@@ -169,6 +195,12 @@ export default function FabricInPage({
       avg_top: target.avg_top ? String(target.avg_top) : '',
       avg_bottom: target.avg_bottom ? String(target.avg_bottom) : '',
       avg_dupatta: target.avg_dupatta ? String(target.avg_dupatta) : '',
+      top_color: target.top_color || '',
+      bottom_color: target.bottom_color || '',
+      dupatta_color: target.dupatta_color || '',
+      custom_top_pcs: target.custom_top_pcs !== null && target.custom_top_pcs !== undefined ? String(target.custom_top_pcs) : '',
+      custom_bottom_pcs: target.custom_bottom_pcs !== null && target.custom_bottom_pcs !== undefined ? String(target.custom_bottom_pcs) : '',
+      custom_dupatta_pcs: target.custom_dupatta_pcs !== null && target.custom_dupatta_pcs !== undefined ? String(target.custom_dupatta_pcs) : '',
       custom_pcs: target.custom_pcs ? String(target.custom_pcs) : '',
       has_inner: Boolean(target.has_inner),
       inner_avg: target.inner_avg ? String(target.inner_avg) : '',
@@ -176,12 +208,41 @@ export default function FabricInPage({
       inner_rate_unit: target.inner_rate_unit || 'PER_MTR',
       colors:
         target.colors && target.colors.length > 0
-          ? target.colors.map((c) => ({
-            color_name: c.color_name,
-            color_hex: c.color_hex || '#64748b',
-            meters: String(c.meters),
-          }))
-          : [{ color_name: '', color_hex: '#be185d', meters: '' }],
+          ? (() => {
+              const hasSavedParts = target.colors.some((c) => Array.isArray(c.parts) && c.parts.length > 0);
+              if (hasSavedParts) {
+                return target.colors.map((c) => ({
+                  color_name: c.color_name,
+                  color_hex: c.color_hex || '#64748b',
+                  meters: String(c.meters),
+                  parts: Array.isArray(c.parts) ? [...c.parts] : [],
+                }));
+              }
+              // Legacy entries without row-level parts: attach saved color names to first matching row
+              const used = new Set();
+              const targets = {
+                top: String(target.top_color || '').trim().toLowerCase(),
+                bottom: String(target.bottom_color || '').trim().toLowerCase(),
+                dupatta: String(target.dupatta_color || '').trim().toLowerCase(),
+              };
+              return target.colors.map((c) => {
+                const key = String(c.color_name || '').trim().toLowerCase();
+                const assigned = [];
+                for (const p of ['top', 'bottom', 'dupatta']) {
+                  if (targets[p] && targets[p] === key && !used.has(p)) {
+                    assigned.push(p);
+                    used.add(p);
+                  }
+                }
+                return {
+                  color_name: c.color_name,
+                  color_hex: c.color_hex || '#64748b',
+                  meters: String(c.meters),
+                  parts: assigned,
+                };
+              });
+            })()
+          : [{ color_name: '', color_hex: '#be185d', meters: '', parts: [] }],
       size_breakdown: (() => {
         const base = createDefaultSizeBreakdown(
           (Number(target.avg_top) || 0) + (Number(target.avg_bottom) || 0) + (Number(target.avg_dupatta) || 0)
@@ -222,7 +283,7 @@ export default function FabricInPage({
     const nextPreset = COLOR_PRESETS[form.colors.length % COLOR_PRESETS.length];
     setForm((prev) => ({
       ...prev,
-      colors: [...prev.colors, { color_name: '', color_hex: nextPreset.hex, meters: '' }],
+      colors: [...prev.colors, { color_name: '', color_hex: nextPreset.hex, meters: '', parts: [] }],
     }));
   }
 
@@ -230,24 +291,151 @@ export default function FabricInPage({
     setForm((prev) => {
       const next = [...prev.colors];
       next[idx] = { ...next[idx], ...patch };
-      return { ...prev, colors: next };
+      return {
+        ...prev,
+        colors: next,
+        ...syncPartColorNames(next),
+      };
     });
   }
 
   function removeColorRow(idx) {
+    setForm((prev) => {
+      const nextColors =
+        prev.colors.length > 1
+          ? prev.colors.filter((_, i) => i !== idx)
+          : [{ color_name: '', color_hex: '#be185d', meters: '', parts: [] }];
+      return {
+        ...prev,
+        colors: nextColors,
+        ...syncPartColorNames(nextColors),
+      };
+    });
+  }
+
+  function toggleColorPart(rowIdx, partKey) {
+    const trimmed = String(form.colors[rowIdx]?.color_name || '').trim();
+    if (!trimmed) {
+      onToast('Enter a color name first.', 'error');
+      return;
+    }
+    setForm((prev) => {
+      const alreadyHas = Array.isArray(prev.colors[rowIdx]?.parts) && prev.colors[rowIdx].parts.includes(partKey);
+      const nextColors = prev.colors.map((c, idx) => {
+        const curParts = Array.isArray(c.parts) ? c.parts.filter((p) => p !== partKey) : [];
+        if (idx === rowIdx && !alreadyHas) {
+          return { ...c, parts: [...curParts, partKey] };
+        }
+        return { ...c, parts: curParts };
+      });
+      return {
+        ...prev,
+        colors: nextColors,
+        ...syncPartColorNames(nextColors),
+      };
+    });
+  }
+
+  function assignPartToRowIndex(partKey, targetIdxStr) {
+    setForm((prev) => {
+      const targetIdx = targetIdxStr === '' ? -1 : Number(targetIdxStr);
+      const nextColors = prev.colors.map((c, idx) => {
+        const curParts = Array.isArray(c.parts) ? c.parts.filter((p) => p !== partKey) : [];
+        if (idx === targetIdx) {
+          return { ...c, parts: [...curParts, partKey] };
+        }
+        return { ...c, parts: curParts };
+      });
+      return {
+        ...prev,
+        colors: nextColors,
+        ...syncPartColorNames(nextColors),
+      };
+    });
+  }
+
+  function resetAllColorParts() {
+    setPcsDraft(null);
     setForm((prev) => ({
       ...prev,
-      colors: prev.colors.length > 1 ? prev.colors.filter((_, i) => i !== idx) : [{ color_name: '', color_hex: '#be185d', meters: '' }],
+      colors: prev.colors.map((c) => ({ ...c, parts: [] })),
+      top_color: '',
+      bottom_color: '',
+      dupatta_color: '',
+      custom_top_pcs: '',
+      custom_bottom_pcs: '',
+      custom_dupatta_pcs: '',
+    }));
+  }
+
+  function handleCustomPartPcsChange(draftKey, field, title, rawValue, autoMax) {
+    if (rawValue === '') {
+      setPcsDraft({ field: draftKey, value: '' });
+      setForm((p) => ({ ...p, [field]: '' }));
+      return;
+    }
+    const parsed = Math.max(0, Math.floor(Number(rawValue) || 0));
+    if (autoMax > 0 && parsed > autoMax) {
+      onToast(`${title} cannot exceed ${autoMax} PCS from available meters.`, 'error');
+      return;
+    }
+    setPcsDraft(null);
+    setForm((p) => ({ ...p, [field]: String(parsed) }));
+  }
+
+  function handleCustomFullPcsChange(rawValue) {
+    if (rawValue === '') {
+      setPcsDraft({ field: 'full', value: '' });
+      setForm((p) => ({ ...p, custom_pcs: '' }));
+      return;
+    }
+    const parsed = Math.max(0, Math.floor(Number(rawValue) || 0));
+    const maxPcs = avgPreview.estFullPcs;
+    if (maxPcs > 0 && parsed > maxPcs) {
+      onToast(`Custom PCS cannot exceed ${maxPcs} PCS from available meters.`, 'error');
+      return;
+    }
+    setPcsDraft(null);
+    setForm((p) => ({ ...p, custom_pcs: String(parsed) }));
+  }
+
+  function applySamePcsToAll() {
+    const target = avgPreview.autoFullPcs;
+    if (!target || target <= 0) return;
+    setPcsDraft(null);
+    setForm((p) => ({
+      ...p,
+      custom_top_pcs: Number(p.avg_top) > 0 ? String(target) : p.custom_top_pcs,
+      custom_bottom_pcs: Number(p.avg_bottom) > 0 ? String(target) : p.custom_bottom_pcs,
+      custom_dupatta_pcs: Number(p.avg_dupatta) > 0 ? String(target) : p.custom_dupatta_pcs,
+    }));
+  }
+
+  function resetCustomPartPcs() {
+    setPcsDraft(null);
+    setForm((p) => ({
+      ...p,
+      custom_top_pcs: '',
+      custom_bottom_pcs: '',
+      custom_dupatta_pcs: '',
     }));
   }
 
   const totalMtr = form.colors.reduce((sum, c) => sum + Math.max(0, Number(c.meters) || 0), 0);
+  const colorRowOptions = useMemo(() => getColorRowOptions(form.colors), [form.colors]);
   const avgPreview = computeAvgPreview({
     totalMtr,
     avgTop: form.avg_top,
     avgBottom: form.avg_bottom,
     avgDupatta: form.avg_dupatta,
     customPcs: form.custom_pcs,
+    customTopPcs: form.custom_top_pcs,
+    customBottomPcs: form.custom_bottom_pcs,
+    customDupattaPcs: form.custom_dupatta_pcs,
+    colors: form.colors,
+    topColor: form.top_color,
+    bottomColor: form.bottom_color,
+    dupattaColor: form.dupatta_color,
   });
   const fabricAmount = Math.round(totalMtr * Math.max(0, Number(form.fabric_rate) || 0) * 100) / 100;
   const innerAmount = form.has_inner
@@ -284,22 +472,30 @@ export default function FabricInPage({
         return false;
       }
     }
-    if (step === 4) {
-      const sizeTotal = SIZE_KEYS.reduce(
-        (sum, k) => sum + Math.max(0, Math.floor(Number(form.size_breakdown?.pcs?.[k]) || 0)),
-        0
-      );
-      if (sizeTotal > avgPreview.effectivePcs) {
-        onToast(`Size Breakdown total (${sizeTotal} PCS) cannot exceed Total Qty (${avgPreview.effectivePcs} PCS).`, 'error');
+    if (step === 3) {
+      if (
+        (Number(form.avg_top) || 0) > 10 ||
+        (Number(form.avg_bottom) || 0) > 10 ||
+        (Number(form.avg_dupatta) || 0) > 10
+      ) {
+        onToast('Average (TOP, Bottom, Dupatta) cannot exceed 10 MTR.', 'error');
         return false;
       }
     }
     return true;
   }
 
+  function handleAvgChange(field, rawValue) {
+    if (rawValue !== '' && Number(rawValue) > 10) {
+      onToast('Average cannot be more than 10 MTR.', 'error');
+      return;
+    }
+    setForm((p) => ({ ...p, [field]: rawValue }));
+  }
+
   function goNext() {
     if (!validateStep(formStep)) return;
-    setFormStep((s) => Math.min(5, s + 1));
+    setFormStep((s) => Math.min(3, s + 1));
   }
 
   function goBack() {
@@ -308,7 +504,7 @@ export default function FabricInPage({
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (formStep < 5) {
+    if (formStep < 3) {
       goNext();
       return;
     }
@@ -317,6 +513,7 @@ export default function FabricInPage({
         color_name: c.color_name.trim(),
         color_hex: c.color_hex || '#64748b',
         meters: Number(c.meters) || 0,
+        parts: Array.isArray(c.parts) ? c.parts.filter((p) => ['top', 'bottom', 'dupatta'].includes(p)) : [],
       }))
       .filter((c) => c.color_name && c.meters > 0);
 
@@ -336,15 +533,18 @@ export default function FabricInPage({
       onToast('Enter a Design No. (D.No.).', 'error');
       return;
     }
+    if (
+      (Number(form.avg_top) || 0) > 10 ||
+      (Number(form.avg_bottom) || 0) > 10 ||
+      (Number(form.avg_dupatta) || 0) > 10
+    ) {
+      onToast('Average (TOP, Bottom, Dupatta) cannot exceed 10 MTR.', 'error');
+      return;
+    }
 
     const sizePcs = Object.fromEntries(
       SIZE_KEYS.map((k) => [k, Math.max(0, Math.floor(Number(form.size_breakdown?.pcs?.[k]) || 0))])
     );
-    const sizeTotal = SIZE_KEYS.reduce((sum, k) => sum + sizePcs[k], 0);
-    if (sizeTotal > avgPreview.effectivePcs) {
-      onToast(`Size Breakdown total (${sizeTotal} PCS) cannot exceed Total Qty (${avgPreview.effectivePcs} PCS).`, 'error');
-      return;
-    }
 
     setSaving(true);
     try {
@@ -360,6 +560,12 @@ export default function FabricInPage({
         avg_top: Number(form.avg_top) || 0,
         avg_bottom: Number(form.avg_bottom) || 0,
         avg_dupatta: Number(form.avg_dupatta) || 0,
+        top_color: form.top_color || '',
+        bottom_color: form.bottom_color || '',
+        dupatta_color: form.dupatta_color || '',
+        custom_top_pcs: form.custom_top_pcs !== '' ? Number(form.custom_top_pcs) : null,
+        custom_bottom_pcs: form.custom_bottom_pcs !== '' ? Number(form.custom_bottom_pcs) : null,
+        custom_dupatta_pcs: form.custom_dupatta_pcs !== '' ? Number(form.custom_dupatta_pcs) : null,
         custom_pcs: form.custom_pcs !== '' ? Number(form.custom_pcs) : null,
         has_inner: form.has_inner,
         inner_avg: Number(form.inner_avg) || 0,
@@ -464,14 +670,29 @@ export default function FabricInPage({
             <div className="border border-slate-200 rounded-lg p-2">
               <p className="text-slate-500">TOP Avg</p>
               <p className="font-bold">{formatNum(e.avg_top)}</p>
+              {e.top_color && (
+                <p className="text-[10px] font-semibold text-indigo-700 mt-0.5">
+                  {e.top_color} · {e.est_top_pcs || 0} PCS
+                </p>
+              )}
             </div>
             <div className="border border-slate-200 rounded-lg p-2">
               <p className="text-slate-500">Bottom (બોટમ)</p>
               <p className="font-bold">{formatNum(e.avg_bottom)}</p>
+              {e.bottom_color && (
+                <p className="text-[10px] font-semibold text-indigo-700 mt-0.5">
+                  {e.bottom_color} · {e.est_bottom_pcs || 0} PCS
+                </p>
+              )}
             </div>
             <div className="border border-slate-200 rounded-lg p-2">
               <p className="text-slate-500">Dupatta (દુપટ્ટો)</p>
               <p className="font-bold">{formatNum(e.avg_dupatta)}</p>
+              {e.dupatta_color && (
+                <p className="text-[10px] font-semibold text-indigo-700 mt-0.5">
+                  {e.dupatta_color} · {e.est_dupatta_pcs || 0} PCS
+                </p>
+              )}
             </div>
           </div>
 
@@ -833,14 +1054,18 @@ export default function FabricInPage({
           setFormStep(1);
         }}
         title={form.id ? 'Edit Fabric In Entry' : label('New Fabric In', 'નવી ફેબ્રિક ઇન એન્ટ્રી', bilingual)}
-        subtitle={`Step ${formStep} of 5 · ${label(FORM_STEPS[formStep - 1].title, FORM_STEPS[formStep - 1].titleGu, bilingual)}`}
+        subtitle={`Step ${formStep} of 3 · ${label(FORM_STEPS[formStep - 1].title, FORM_STEPS[formStep - 1].titleGu, bilingual)}`}
         maxWidth="max-w-3xl"
         footer={
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="text-xs text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
               <span>Total: <strong className="text-slate-900">{formatNum(totalMtr)} MTR</strong></span>
-              <span>Sets: <strong className="text-indigo-700">{avgPreview.effectivePcs} PCS</strong></span>
-              <span>Value: <strong className="text-emerald-700">{formatINR(fabricAmount + innerAmount)}</strong></span>
+              {formStep !== 2 && (
+                <>
+                  <span>Sets: <strong className="text-indigo-700">{avgPreview.effectivePcs} PCS</strong></span>
+                  <span>Value: <strong className="text-emerald-700">{formatINR(fabricAmount + innerAmount)}</strong></span>
+                </>
+              )}
             </div>
             <div className="flex items-center gap-2 justify-end">
               {formStep === 1 ? (
@@ -865,7 +1090,7 @@ export default function FabricInPage({
                 </button>
               )}
 
-              {formStep < 5 ? (
+              {formStep < 3 ? (
                 <button
                   type="button"
                   onClick={goNext}
@@ -893,8 +1118,8 @@ export default function FabricInPage({
           </div>
         }
       >
-        {/* 5-Step Progress Indicator */}
-        <div className="grid grid-cols-5 gap-1.5 sm:gap-2 mb-4 pb-3 border-b border-slate-100">
+        {/* 3-Step Progress Indicator */}
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-2 mb-4 pb-3 border-b border-slate-100">
           {FORM_STEPS.map((st) => {
             const isActive = formStep === st.num;
             const isDone = formStep > st.num;
@@ -906,20 +1131,20 @@ export default function FabricInPage({
                 disabled={!canClick}
                 onClick={() => canClick && setFormStep(st.num)}
                 className={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl border text-center transition ${isActive
-                    ? 'bg-indigo-50 border-indigo-500 text-indigo-800 shadow-xs cursor-pointer'
-                    : isDone
-                      ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800 hover:bg-emerald-50 cursor-pointer'
-                      : canClick
-                        ? 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer'
-                        : 'bg-slate-50 border-slate-100 text-slate-400 cursor-not-allowed'
+                  ? 'bg-indigo-50 border-indigo-500 text-indigo-800 shadow-xs cursor-pointer'
+                  : isDone
+                    ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800 hover:bg-emerald-50 cursor-pointer'
+                    : canClick
+                      ? 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer'
+                      : 'bg-slate-50 border-slate-100 text-slate-400 cursor-not-allowed'
                   }`}
               >
                 <span
                   className={`w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center ${isActive
-                      ? 'bg-indigo-600 text-white'
-                      : isDone
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-200 text-slate-600'
+                    ? 'bg-indigo-600 text-white'
+                    : isDone
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-200 text-slate-600'
                     }`}
                 >
                   {isDone ? <Check className="w-3.5 h-3.5" /> : st.num}
@@ -1055,49 +1280,82 @@ export default function FabricInPage({
               </div>
 
               <div className="space-y-2">
-                {form.colors.map((c, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={c.color_hex || '#64748b'}
-                      onChange={(e) => updateColorRow(idx, { color_hex: e.target.value })}
-                      className="w-9 h-9 rounded-lg border border-slate-200 p-0.5 bg-white shrink-0 cursor-pointer"
-                      title="Color swatch"
-                    />
-                    <input
-                      list="color-preset-list"
-                      type="text"
-                      value={c.color_name}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        const preset = COLOR_PRESETS.find((p) => p.name.toLowerCase() === val.toLowerCase());
-                        updateColorRow(idx, preset ? { color_name: val, color_hex: preset.hex } : { color_name: val });
-                      }}
-                      placeholder="Color name (e.g. Maroon)"
-                      className="flex-1 min-w-0 px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
-                    />
-                    <div className="relative w-28 sm:w-32 shrink-0">
-                      <input
-                        type="number"
-                        step="any"
-                        min="0"
-                        value={c.meters}
-                        onChange={(e) => updateColorRow(idx, { meters: e.target.value })}
-                        placeholder="MTR"
-                        className="w-full pl-3 pr-9 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
-                      />
-                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">MTR</span>
+                {form.colors.map((c, idx) => {
+                  const rowParts = Array.isArray(c.parts) ? c.parts : [];
+                  return (
+                    <div key={idx} className="bg-white border border-slate-200/80 rounded-xl p-2 sm:p-2.5 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={c.color_hex || '#64748b'}
+                          onChange={(e) => updateColorRow(idx, { color_hex: e.target.value })}
+                          className="w-9 h-9 rounded-lg border border-slate-200 p-0.5 bg-white shrink-0 cursor-pointer"
+                          title="Color swatch"
+                        />
+                        <input
+                          list="color-preset-list"
+                          type="text"
+                          value={c.color_name}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            const preset = COLOR_PRESETS.find((p) => p.name.toLowerCase() === val.toLowerCase());
+                            updateColorRow(idx, preset ? { color_name: val, color_hex: preset.hex } : { color_name: val });
+                          }}
+                          placeholder="Color name (e.g. Maroon)"
+                          className="flex-1 min-w-0 px-3 py-2 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                        />
+                        <div className="relative w-28 sm:w-32 shrink-0">
+                          <input
+                            type="number"
+                            step="any"
+                            min="0"
+                            value={c.meters}
+                            onChange={(e) => updateColorRow(idx, { meters: e.target.value })}
+                            placeholder="MTR"
+                            className="w-full pl-3 pr-9 py-2 text-sm font-semibold bg-slate-50/70 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                          />
+                          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">MTR</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeColorRow(idx)}
+                          className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
+                          aria-label="Remove color"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 pl-11">
+                        <span className="text-[11px] font-semibold text-slate-400 mr-0.5">
+                          {label('For:', 'માટે:', bilingual)}
+                        </span>
+                        {[
+                          { key: 'top', title: 'TOP' },
+                          { key: 'bottom', title: label('Bottom', 'બોટમ', bilingual) },
+                          { key: 'dupatta', title: label('Dupatta', 'દુપટ્ટો', bilingual) },
+                        ].map((part) => {
+                          const isActive = rowParts.includes(part.key);
+                          return (
+                            <button
+                              key={part.key}
+                              type="button"
+                              onClick={() => toggleColorPart(idx, part.key)}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                                isActive
+                                  ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs'
+                                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-indigo-300 hover:text-indigo-700'
+                              }`}
+                            >
+                              {isActive && <Check className="w-3 h-3" />}
+                              {part.title}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => removeColorRow(idx)}
-                      className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
-                      aria-label="Remove color"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
                 <datalist id="color-preset-list">
                   {COLOR_PRESETS.map((p) => (
                     <option key={p.name} value={p.name} />
@@ -1115,52 +1373,216 @@ export default function FabricInPage({
           {/* 3. Average Calculator (TOP / Bottom / Dupatta) */}
           {formStep === 3 && (
             <div className="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-3.5 sm:p-4 space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">3</span>
-                <Calculator className="w-4 h-4 text-indigo-700" />
-                <h3 className="text-xs sm:text-sm font-bold text-slate-900">
-                  {label('Average & Total PCS', 'સરેરાશ અને કુલ પીસ', bilingual)}
-                </h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">3</span>
+                  <Calculator className="w-4 h-4 text-indigo-700" />
+                  <div>
+                    <h3 className="text-xs sm:text-sm font-bold text-slate-900">
+                      {label('Average & Total PCS', 'સરેરાશ અને કુલ પીસ', bilingual)}
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      {label('Pick color for TOP, Bottom & Dupatta to see exact PCS.', 'કયો કલર ટોપ, બોટમ, દુપટ્ટા માટે છે તે પસંદ કરો.', bilingual)}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {avgPreview.autoFullPcs > 0 &&
+                    (avgPreview.estTopPcs !== avgPreview.autoFullPcs ||
+                      avgPreview.estBottomPcs !== avgPreview.autoFullPcs ||
+                      avgPreview.estDupattaPcs !== avgPreview.autoFullPcs) && (
+                      <button
+                        type="button"
+                        onClick={applySamePcsToAll}
+                        className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold hover:bg-indigo-700 cursor-pointer"
+                      >
+                        {label(`Same PCS (${avgPreview.autoFullPcs})`, `સરખા પીસ (${avgPreview.autoFullPcs})`, bilingual)}
+                      </button>
+                    )}
+                  {avgPreview.hasCustomPartPcs && (
+                    <button
+                      type="button"
+                      onClick={resetCustomPartPcs}
+                      className="text-[11px] font-semibold text-slate-600 hover:text-indigo-700 hover:underline cursor-pointer"
+                    >
+                      {label('Reset PCS', 'ઓટો પીસ', bilingual)}
+                    </button>
+                  )}
+                  {avgPreview.hasColorMapping && (
+                    <button
+                      type="button"
+                      onClick={resetAllColorParts}
+                      className="text-[11px] font-semibold text-indigo-700 hover:underline cursor-pointer"
+                    >
+                      {label('Reset to All Colors', 'બધા કલર વાપરો', bilingual)}
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">TOP (MTR)</label>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    value={form.avg_top}
-                    onChange={(e) => setForm((p) => ({ ...p, avg_top: e.target.value }))}
-                    placeholder="1.20"
-                    className="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl outline-none focus:border-indigo-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">{label('Bottom', 'બોટમ', bilingual)}</label>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    value={form.avg_bottom}
-                    onChange={(e) => setForm((p) => ({ ...p, avg_bottom: e.target.value }))}
-                    placeholder="1.40"
-                    className="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl outline-none focus:border-indigo-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">{label('Dupatta', 'દુપટ્ટો', bilingual)}</label>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    value={form.avg_dupatta}
-                    onChange={(e) => setForm((p) => ({ ...p, avg_dupatta: e.target.value }))}
-                    placeholder="1.15"
-                    className="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl outline-none focus:border-indigo-500"
-                  />
-                </div>
+              <div className="space-y-2">
+                {[
+                  {
+                    key: 'top',
+                    title: 'TOP',
+                    placeholder: '1.20',
+                    avgField: 'avg_top',
+                    customPcsField: 'custom_top_pcs',
+                    partMtr: avgPreview.topMtr,
+                    partPcs: avgPreview.estTopPcs,
+                    autoPcs: avgPreview.autoTopPcs,
+                    shared: avgPreview.sharedInfo?.top,
+                  },
+                  {
+                    key: 'bottom',
+                    title: label('Bottom', 'બોટમ', bilingual),
+                    placeholder: '1.40',
+                    avgField: 'avg_bottom',
+                    customPcsField: 'custom_bottom_pcs',
+                    partMtr: avgPreview.bottomMtr,
+                    partPcs: avgPreview.estBottomPcs,
+                    autoPcs: avgPreview.autoBottomPcs,
+                    shared: avgPreview.sharedInfo?.bottom,
+                  },
+                  {
+                    key: 'dupatta',
+                    title: label('Dupatta', 'દુપટ્ટો', bilingual),
+                    placeholder: '1.15',
+                    avgField: 'avg_dupatta',
+                    customPcsField: 'custom_dupatta_pcs',
+                    partMtr: avgPreview.dupattaMtr,
+                    partPcs: avgPreview.estDupattaPcs,
+                    autoPcs: avgPreview.autoDupattaPcs,
+                    shared: avgPreview.sharedInfo?.dupatta,
+                  },
+                ].map((part) => {
+                  const selectedIdxStr = avgPreview.partRowIndex?.[part.key] ?? '';
+                  const matchedColor = colorRowOptions.find((c) => String(c.idx) === selectedIdxStr);
+                  const partAvgNum = Math.max(0, Number(form[part.avgField]) || 0);
+                  const isCustomPcs = form[part.customPcsField] !== '';
+                  const isOverAuto = isCustomPcs && part.autoPcs > 0 && Number(form[part.customPcsField]) > part.autoPcs;
+                  return (
+                    <div
+                      key={part.key}
+                      className="bg-white border border-indigo-100 rounded-xl p-2.5 sm:p-3 space-y-2"
+                    >
+                      <div className="grid grid-cols-12 gap-2 items-center">
+                        {/* Part label */}
+                        <div className="col-span-12 sm:col-span-2 flex items-center gap-2">
+                          <span
+                            className="w-3 h-3 rounded-full border border-black/10 shrink-0"
+                            style={{ backgroundColor: matchedColor ? matchedColor.hex : '#cbd5e1' }}
+                          />
+                          <span className="text-xs font-extrabold text-slate-800">{part.title}</span>
+                        </div>
+
+                        {/* Color selector */}
+                        <div className="col-span-6 sm:col-span-4">
+                          <label className="block text-[10px] font-semibold text-slate-400 mb-0.5 sm:hidden">Color</label>
+                          <select
+                            value={matchedColor ? String(matchedColor.idx) : ''}
+                            onChange={(e) => assignPartToRowIndex(part.key, e.target.value)}
+                            className="w-full px-2.5 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-500"
+                            aria-label={`${part.title} color`}
+                          >
+                            <option value="">
+                              {avgPreview.hasColorMapping
+                                ? `Remaining (${formatNum(avgPreview.unassignedMtr)} MTR)`
+                                : `All Colors (${formatNum(totalMtr)} MTR)`}
+                            </option>
+                            {colorRowOptions.map((c) => (
+                              <option key={c.idx} value={String(c.idx)}>
+                                {c.displayLabel}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Avg MTR input */}
+                        <div className="col-span-3 sm:col-span-3">
+                          <label className="block text-[10px] font-semibold text-slate-400 mb-0.5 sm:hidden">Avg</label>
+                          <div className="relative">
+                            <input
+                              type="number"
+                              step="any"
+                              min="0"
+                              max="10"
+                              value={form[part.avgField]}
+                              onChange={(e) => handleAvgChange(part.avgField, e.target.value)}
+                              placeholder={part.placeholder}
+                              className="w-full pl-2.5 pr-9 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-lg outline-none focus:border-indigo-500"
+                              aria-label={`${part.title} average meters`}
+                            />
+                            <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-bold text-slate-400">
+                              MTR
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Calculated / Editable PCS */}
+                        <div className="col-span-3 sm:col-span-3 text-right">
+                          <div className="inline-flex items-center justify-end gap-1 w-full">
+                            <input
+                              type="number"
+                              min="0"
+                              max={part.autoPcs > 0 ? part.autoPcs : undefined}
+                              step="1"
+                              value={
+                                pcsDraft?.field === part.key
+                                  ? pcsDraft.value
+                                  : isCustomPcs
+                                    ? form[part.customPcsField]
+                                    : part.autoPcs > 0
+                                      ? String(part.autoPcs)
+                                      : ''
+                              }
+                              onChange={(e) =>
+                                handleCustomPartPcsChange(part.key, part.customPcsField, part.title, e.target.value, part.autoPcs)
+                              }
+                              onBlur={() => setPcsDraft((cur) => (cur?.field === part.key ? null : cur))}
+                              placeholder="0"
+                              className={`w-16 sm:w-20 text-right px-1.5 py-1 text-sm sm:text-base font-extrabold rounded-lg border outline-none transition ${
+                                isOverAuto
+                                  ? 'text-rose-700 border-rose-400 bg-rose-50'
+                                  : isCustomPcs
+                                    ? 'text-indigo-700 border-indigo-400 bg-indigo-50/70'
+                                    : 'text-indigo-700 border-slate-200 bg-slate-50/60 focus:border-indigo-500'
+                              }`}
+                              aria-label={`${part.title} PCS`}
+                            />
+                            <span className="text-[10px] font-bold text-indigo-500 shrink-0">PCS</span>
+                          </div>
+                          <div className="text-[10px] mt-0.5 truncate">
+                            {isCustomPcs ? (
+                              <button
+                                type="button"
+                                onClick={() => setForm((p) => ({ ...p, [part.customPcsField]: '' }))}
+                                className={`font-semibold hover:underline cursor-pointer ${
+                                  isOverAuto ? 'text-rose-600' : 'text-slate-500 hover:text-indigo-700'
+                                }`}
+                              >
+                                Auto: {part.autoPcs} ↺
+                              </button>
+                            ) : (
+                              <span className="text-slate-400">
+                                {partAvgNum > 0
+                                  ? `${formatNum(part.partMtr)} ÷ ${formatNum(part.shared ? part.shared.combinedAvg : partAvgNum)}`
+                                  : 'No avg'}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
+
+              {avgPreview.missingUnassignedParts.length > 0 && (
+                <p className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                  Select a color for <strong>{avgPreview.missingUnassignedParts.join(', ')}</strong> (0 MTR unassigned left).
+                </p>
+              )}
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 <div className="bg-white rounded-xl p-2.5 border border-indigo-100">
@@ -1168,148 +1590,58 @@ export default function FabricInPage({
                   <p className="font-extrabold text-slate-900 text-sm">{avgPreview.combined} MTR</p>
                 </div>
                 <div className="bg-white rounded-xl p-2.5 border border-indigo-100">
-                  <p className="text-slate-500">{label('Auto PCS', 'અંદાજિત પીસ', bilingual)}</p>
+                  <p className="text-slate-500">
+                    {label('Auto PCS', 'અંદાજિત પીસ', bilingual)}
+                  </p>
                   <p className="font-extrabold text-indigo-700 text-sm">{avgPreview.estFullPcs} PCS</p>
+                  <p className="text-[10px] text-slate-400">
+                    {avgPreview.hasColorMapping ? 'By color' : 'All colors'}
+                  </p>
                 </div>
                 <div className="bg-white rounded-xl p-2.5 border border-indigo-100">
-                  <p className="text-slate-500">{label('Only TOP', 'ફક્ત ટોપ', bilingual)}</p>
-                  <p className="font-bold text-slate-800 text-sm">{avgPreview.estTopPcs} PCS</p>
+                  <p className="text-slate-500">Top / Btm / Dup</p>
+                  <p className="font-bold text-slate-800 text-xs mt-0.5">
+                    {avgPreview.estTopPcs} / {avgPreview.estBottomPcs} / {avgPreview.estDupattaPcs}
+                  </p>
                 </div>
                 <div className="bg-white rounded-xl p-2.5 border border-indigo-100">
                   <p className="text-slate-500">{label('Custom PCS', 'જાતે પીસ લખો', bilingual)}</p>
                   <input
                     type="number"
                     min="0"
-                    value={form.custom_pcs}
-                    onChange={(e) => setForm((p) => ({ ...p, custom_pcs: e.target.value }))}
-                    placeholder={`${avgPreview.estFullPcs || 'PCS'}`}
+                    max={avgPreview.estFullPcs > 0 ? avgPreview.estFullPcs : undefined}
+                    step="1"
+                    value={
+                      pcsDraft?.field === 'full'
+                        ? pcsDraft.value
+                        : form.custom_pcs !== ''
+                          ? form.custom_pcs
+                          : avgPreview.estFullPcs > 0
+                            ? String(avgPreview.estFullPcs)
+                            : ''
+                    }
+                    onChange={(e) => handleCustomFullPcsChange(e.target.value)}
+                    onBlur={() => setPcsDraft((cur) => (cur?.field === 'full' ? null : cur))}
+                    placeholder="0"
                     className="w-full text-sm font-extrabold text-slate-900 outline-none bg-transparent placeholder:text-slate-400"
                   />
+                  {form.custom_pcs !== '' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPcsDraft(null);
+                        setForm((p) => ({ ...p, custom_pcs: '' }));
+                      }}
+                      className="text-[10px] font-semibold text-slate-500 hover:text-indigo-700 hover:underline cursor-pointer"
+                    >
+                      Auto: {avgPreview.estFullPcs} ↺
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
           )}
 
-          {/* Size Breakdown (S, M, L, XL, XXL) */}
-          {formStep === 4 && (
-            <SimpleSizeBreakdownEditor
-              value={form.size_breakdown}
-              onChange={(next) => setForm((p) => ({ ...p, size_breakdown: next }))}
-              totalPcs={avgPreview.effectivePcs}
-              bilingual={bilingual}
-            />
-          )}
-
-          {/* 5. Fabric Rate & Inner (અસ્તર) */}
-          {formStep === 5 && (
-            <>
-              <div className="border border-slate-200 rounded-2xl p-3.5 sm:p-4 space-y-3 bg-white">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">5</span>
-                  <h3 className="text-xs sm:text-sm font-bold text-slate-900">
-                    {label('Fabric Price & Astar (Inner)', 'કાપડનો ભાવ અને અસ્તર', bilingual)}
-                  </h3>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
-                    <h4 className="text-xs sm:text-sm font-bold text-slate-900">{label('Fabric Rate', 'કાપડનો ભાવ', bilingual)}</h4>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                        {label('Price per Meter (₹)', '૧ મીટરનો ભાવ (₹)', bilingual)}
-                      </label>
-                      <input
-                        type="number"
-                        step="any"
-                        min="0"
-                        value={form.fabric_rate}
-                        onChange={(e) => setForm((p) => ({ ...p, fabric_rate: e.target.value }))}
-                        placeholder="e.g. 115"
-                        className="w-full px-3 py-2 text-sm font-semibold border border-slate-200 rounded-xl outline-none focus:border-indigo-500"
-                      />
-                    </div>
-                    <div className="flex justify-between text-xs pt-1">
-                      <span className="text-slate-500">Fabric Total ({formatNum(totalMtr)} × ₹{formatNum(form.fabric_rate)})</span>
-                      <strong className="text-emerald-700">{formatINR(fabricAmount)}</strong>
-                    </div>
-                  </div>
-
-                  <div className="border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-xs sm:text-sm font-bold text-slate-900">{label('Inner', 'અસ્તર', bilingual)}</h4>
-                      <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold">
-                        <input
-                          type="checkbox"
-                          checked={form.has_inner}
-                          onChange={(e) => setForm((p) => ({ ...p, has_inner: e.target.checked }))}
-                          className="w-4 h-4 accent-indigo-600 rounded"
-                        />
-                        <span>Include Inner</span>
-                      </label>
-                    </div>
-                    {form.has_inner ? (
-                      <>
-                        <div className="grid grid-cols-3 gap-2">
-                          <div className="col-span-1">
-                            <label className="block text-[10px] font-semibold text-slate-500 mb-1">Avg/PC</label>
-                            <input
-                              type="number"
-                              step="any"
-                              min="0"
-                              value={form.inner_avg}
-                              onChange={(e) => setForm((p) => ({ ...p, inner_avg: e.target.value }))}
-                              placeholder="1.80"
-                              disabled={form.inner_rate_unit === 'PER_PCS'}
-                              className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg outline-none disabled:bg-slate-100"
-                            />
-                          </div>
-                          <div className="col-span-1">
-                            <label className="block text-[10px] font-semibold text-slate-500 mb-1">Rate (₹)</label>
-                            <input
-                              type="number"
-                              step="any"
-                              min="0"
-                              value={form.inner_rate}
-                              onChange={(e) => setForm((p) => ({ ...p, inner_rate: e.target.value }))}
-                              placeholder="24"
-                              className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg outline-none"
-                            />
-                          </div>
-                          <div className="col-span-1">
-                            <label className="block text-[10px] font-semibold text-slate-500 mb-1">Unit</label>
-                            <select
-                              value={form.inner_rate_unit}
-                              onChange={(e) => setForm((p) => ({ ...p, inner_rate_unit: e.target.value }))}
-                              className="w-full px-1.5 py-1.5 text-xs border border-slate-200 rounded-lg outline-none bg-white"
-                            >
-                              <option value="PER_MTR">/ MTR</option>
-                              <option value="PER_PCS">/ PCS</option>
-                            </select>
-                          </div>
-                        </div>
-                        <div className="flex justify-between text-xs pt-1">
-                          <span className="text-slate-500">Est. Inner Cost</span>
-                          <strong className="text-emerald-700">{formatINR(innerAmount)}</strong>
-                        </div>
-                      </>
-                    ) : (
-                      <p className="text-xs text-slate-400 py-3">Toggle on if this design uses cotton/crepe inner (અસ્તર).</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Notes</label>
-                <textarea
-                  rows={2}
-                  value={form.notes}
-                  onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
-                  placeholder="Optional lot quality, shrinkage, or cutting remarks..."
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl outline-none focus:border-indigo-500"
-                />
-              </div>
-            </>
-          )}
         </form>
       </Modal>
     </div>
