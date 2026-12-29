@@ -27,9 +27,44 @@ const NAV_ITEMS = [
   { id: 'masters', label: '4. Hisab', labelGu: 'પાર્ટી / કારીગર', icon: Users },
 ];
 
+const VALID_PAGES = new Set(NAV_ITEMS.map((item) => item.id));
+
+function readInitialRoute() {
+  try {
+    const savedPage = localStorage.getItem('vf_active_page');
+    const savedDesignId = localStorage.getItem('vf_selected_design_id');
+    if (savedPage && VALID_PAGES.has(savedPage)) {
+      return {
+        page: savedPage,
+        designId: savedPage === 'designs' && savedDesignId ? savedDesignId : null,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return { page: 'dashboard', designId: null };
+}
+
+function persistRoute(nextPage, nextDesignId = null) {
+  try {
+    localStorage.setItem('vf_active_page', nextPage);
+    if (nextPage === 'designs' && nextDesignId) {
+      localStorage.setItem('vf_selected_design_id', String(nextDesignId));
+    } else {
+      localStorage.removeItem('vf_selected_design_id');
+    }
+    if (window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  } catch {
+    // ignore
+  }
+}
+
 export default function App() {
   const [page, setPage] = useState('dashboard');
   const [bilingual, setBilingual] = useState(true);
+  const [routeRestored, setRouteRestored] = useState(false);
 
   useEffect(() => {
     try {
@@ -38,6 +73,10 @@ export default function App() {
     } catch {
       // ignore
     }
+    const initial = readInitialRoute();
+    setPage(initial.page);
+    if (initial.designId) setSelectedDesignId(initial.designId);
+    setRouteRestored(true);
   }, []);
 
   const [loading, setLoading] = useState(true);
@@ -54,6 +93,11 @@ export default function App() {
   const [selectedDesignId, setSelectedDesignId] = useState(null);
   const [toast, setToast] = useState(null);
   const [printSlip, setPrintSlip] = useState(null);
+
+  useEffect(() => {
+    if (!routeRestored) return;
+    persistRoute(page, selectedDesignId);
+  }, [routeRestored, page, selectedDesignId]);
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type, id: Date.now() });
@@ -219,11 +263,10 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => handleNavigate(item.id)}
-                className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition cursor-pointer ${
-                  active
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-300 hover:bg-white/8 hover:text-white'
-                }`}
+                className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition cursor-pointer ${active
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-300 hover:bg-white/8 hover:text-white'
+                  }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
                 <span className="flex-1 text-left">
@@ -378,9 +421,8 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => handleNavigate(item.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer ${
-                  active ? 'text-indigo-700' : 'text-slate-500'
-                }`}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer ${active ? 'text-indigo-700' : 'text-slate-500'
+                  }`}
               >
                 <div className={`px-3 py-1 rounded-full transition ${active ? 'bg-indigo-50' : ''}`}>
                   <Icon className="w-4 h-4" />
