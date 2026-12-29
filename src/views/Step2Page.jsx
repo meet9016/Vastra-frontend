@@ -201,10 +201,127 @@ export default function Step2Page({
   const computedTotal =
     Math.round(Math.max(0, Number(activeForm.qty) || 0) * Math.max(0, Number(activeForm.rate) || 0) * 100) / 100;
 
+  const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  const activeUnitLabel = activeForm.rate_unit === 'PER_MTR' ? 'MTR' : 'PCS';
+
+  const receivePool = useMemo(() => {
+    if (activeForm.tx_type !== 'RECEIVE' || addingWorker || !activeForm.worker_id) return null;
+    const workerId = String(activeForm.worker_id);
+    const designId = activeForm.design_id ? String(activeForm.design_id) : '';
+    const stageId = activeForm.stage_id ? String(activeForm.stage_id) : '';
+    const unit = activeForm.rate_unit;
+
+    let issued = 0;
+    let received = 0;
+    for (const t of transactions) {
+      if (t.tx_type !== 'ISSUE' && t.tx_type !== 'RECEIVE') continue;
+      if (activeForm.id && String(t.id) === String(activeForm.id)) continue;
+      if (String(t.worker_id || '') !== workerId) continue;
+      if (String(t.design_id || '') !== designId) continue;
+      if (String(t.stage_id || '') !== stageId) continue;
+      if (t.rate_unit !== unit) continue;
+      if (t.tx_type === 'ISSUE') issued += Number(t.qty || 0);
+      if (t.tx_type === 'RECEIVE') received += Number(t.qty || 0);
+    }
+    issued = round2(issued);
+    received = round2(received);
+    const available = round2(Math.max(0, issued - received));
+    return { issued, received, available };
+  }, [activeForm.tx_type, activeForm.worker_id, activeForm.design_id, activeForm.stage_id, activeForm.rate_unit, activeForm.id, addingWorker, transactions]);
+
+  const issueEditCheck = useMemo(() => {
+    if (!activeForm.id) return null;
+    const existing = transactions.find((t) => String(t.id) === String(activeForm.id));
+    if (!existing || existing.tx_type !== 'ISSUE') return null;
+
+    const oldWorkerId = String(existing.worker_id || '');
+    const oldDesignId = existing.design_id ? String(existing.design_id) : '';
+    const oldStageId = existing.stage_id ? String(existing.stage_id) : '';
+    const oldUnit = existing.rate_unit;
+
+    let otherIssued = 0;
+    let received = 0;
+    for (const t of transactions) {
+      if (t.tx_type !== 'ISSUE' && t.tx_type !== 'RECEIVE') continue;
+      if (String(t.id) === String(existing.id)) continue;
+      if (String(t.worker_id || '') !== oldWorkerId) continue;
+      if (String(t.design_id || '') !== oldDesignId) continue;
+      if (String(t.stage_id || '') !== oldStageId) continue;
+      if (t.rate_unit !== oldUnit) continue;
+      if (t.tx_type === 'ISSUE') otherIssued += Number(t.qty || 0);
+      if (t.tx_type === 'RECEIVE') received += Number(t.qty || 0);
+    }
+    otherIssued = round2(otherIssued);
+    received = round2(received);
+    const samePool =
+      activeForm.tx_type === 'ISSUE' &&
+      !addingWorker &&
+      String(activeForm.worker_id || '') === oldWorkerId &&
+      String(activeForm.design_id || '') === oldDesignId &&
+      String(activeForm.stage_id || '') === oldStageId &&
+      activeForm.rate_unit === oldUnit;
+    const enteredQty = round2(Math.max(0, Number(activeForm.qty) || 0));
+    const newIssuedInOldPool = round2(otherIssued + (samePool ? enteredQty : 0));
+    const exceeded = newIssuedInOldPool < received;
+    const minRequired = round2(Math.max(0, received - otherIssued));
+    return {
+      received,
+      newIssuedInOldPool,
+      minRequired,
+      exceeded,
+      unitLabel: oldUnit === 'PER_MTR' ? 'MTR' : 'PCS',
+    };
+  }, [activeForm.id, activeForm.tx_type, activeForm.worker_id, activeForm.design_id, activeForm.stage_id, activeForm.rate_unit, activeForm.qty, addingWorker, transactions]);
+
+  const enteredQtyNum = round2(Math.max(0, Number(activeForm.qty) || 0));
+  const receiveQtyBlocked =
+    activeForm.tx_type === 'RECEIVE' &&
+    (addingWorker || (receivePool !== null && (receivePool.issued <= 0 || enteredQtyNum > receivePool.available)));
+  const issueEditBlocked = Boolean(issueEditCheck?.exceeded);
+  const qtyValidationError = (() => {
+    if (activeForm.tx_type === 'RECEIVE') {
+      if (addingWorker) {
+        return label(
+          'New worker has no issued work yet. Issue work first before adding Jama.',
+          'નવા કારીગરને હજી કામ આપ્યું નથી. પહેલા કામ આપો (Issue), પછી જમા કરો.',
+          bilingual
+        );
+      }
+      if (receivePool && receivePool.issued <= 0) {
+        return label(
+          `No work issued yet for this selection (0 ${activeUnitLabel} issued).`,
+          `આ પસંદગી માટે હજી કોઈ કામ આપ્યું નથી (0 ${activeUnitLabel} આપ્યું છે).`,
+          bilingual
+        );
+      }
+      if (receivePool && enteredQtyNum > receivePool.available) {
+        return label(
+          `Cannot receive more than issued! Only ${formatNum(receivePool.available)} ${activeUnitLabel} pending.`,
+          `આપ્યા કરતાં વધુ જમા ન થઈ શકે! ફક્ત ${formatNum(receivePool.available)} ${activeUnitLabel} બાકી છે.`,
+          bilingual
+        );
+      }
+    }
+    if (issueEditCheck?.exceeded) {
+      return label(
+        `Cannot reduce/change: ${formatNum(issueEditCheck.received)} ${issueEditCheck.unitLabel} already received (Jama). Minimum required: ${formatNum(issueEditCheck.minRequired)}.`,
+        `ઓછું ન થઈ શકે: ${formatNum(issueEditCheck.received)} ${issueEditCheck.unitLabel} પહેલાથી જમા છે. ઓછામાં ઓછું ${formatNum(issueEditCheck.minRequired)} હોવું જોઈએ.`,
+        bilingual
+      );
+    }
+    return '';
+  })();
+
   async function handleSubmit(e) {
     e.preventDefault();
     setSaving(true);
     try {
+      if (qtyValidationError) {
+        onToast(qtyValidationError, 'error');
+        setSaving(false);
+        return;
+      }
+
       let workerId = activeForm.worker_id || null;
       if (addingWorker) {
         if (!activeForm.worker_name_new.trim()) {
@@ -658,8 +775,8 @@ export default function Step2Page({
               <button
                 type="submit"
                 form="step2-form"
-                disabled={saving}
-                className={`px-5 py-2 rounded-xl text-white text-sm font-semibold cursor-pointer disabled:opacity-60 ${
+                disabled={saving || receiveQtyBlocked || issueEditBlocked}
+                className={`px-5 py-2 rounded-xl text-white text-sm font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
                   activeForm.tx_type === 'ISSUE'
                     ? 'bg-indigo-600 hover:bg-indigo-700'
                     : 'bg-emerald-600 hover:bg-emerald-700'
@@ -853,19 +970,55 @@ export default function Step2Page({
             <p className="text-xs font-bold text-slate-700 mb-1.5">
               {label('4. Enter Qty & Rate', '૪. નંગ/મીટર અને ભાવ લખો', bilingual)}
             </p>
+            {receivePool && (
+              <div
+                className={`mb-2.5 rounded-xl border px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2 ${
+                  receivePool.issued <= 0 || enteredQtyNum > receivePool.available
+                    ? 'bg-rose-50 border-rose-200 text-rose-800'
+                    : 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+                }`}
+              >
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span>
+                    {label('Issued', 'આપ્યું', bilingual)}: <strong>{formatNum(receivePool.issued)}</strong>
+                  </span>
+                  <span>
+                    {label('Already Jama', 'જમા થયું', bilingual)}: <strong>{formatNum(receivePool.received)}</strong>
+                  </span>
+                  <span>
+                    {label('Pending (Max)', 'બાકી (વધુમાં વધુ)', bilingual)}:{' '}
+                    <strong>{formatNum(receivePool.available)} {activeUnitLabel}</strong>
+                  </span>
+                </div>
+                {receivePool.available > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setForm((p) => ({ ...p, qty: String(receivePool.available) }))}
+                    className="px-2 py-0.5 rounded-md bg-white border border-emerald-300 text-emerald-700 font-bold text-[11px] hover:bg-emerald-100 cursor-pointer"
+                  >
+                    Fill Max ({formatNum(receivePool.available)})
+                  </button>
+                )}
+              </div>
+            )}
             <div className={`grid ${activeForm.tx_type === 'RECEIVE' ? 'grid-cols-3' : 'grid-cols-2'} gap-3`}>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Qty ({activeForm.rate_unit === 'PER_MTR' ? 'MTR' : 'PCS'}) *
+                Qty ({activeUnitLabel}) *
               </label>
               <input
                 type="number"
                 step="any"
                 min="0"
+                max={receivePool && receivePool.issued > 0 ? receivePool.available : undefined}
                 value={activeForm.qty}
                 onChange={(e) => setForm((p) => ({ ...p, qty: e.target.value }))}
-                placeholder="e.g. 222"
-                className="w-full px-3 py-2 text-sm font-bold border border-slate-200 rounded-xl outline-none focus:border-indigo-500"
+                placeholder={receivePool && receivePool.available > 0 ? `Max ${formatNum(receivePool.available)}` : 'e.g. 222'}
+                className={`w-full px-3 py-2 text-sm font-bold border rounded-xl outline-none ${
+                  qtyValidationError
+                    ? 'border-rose-500 bg-rose-50/40 focus:border-rose-600'
+                    : 'border-slate-200 focus:border-indigo-500'
+                }`}
               />
             </div>
             <div>
@@ -897,6 +1050,9 @@ export default function Step2Page({
               </div>
             )}
             </div>
+            {qtyValidationError && (
+              <p className="mt-2 text-xs font-semibold text-rose-600">{qtyValidationError}</p>
+            )}
           </div>
 
           <div>

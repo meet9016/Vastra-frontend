@@ -239,7 +239,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#F6F5F1] text-slate-900">
+    <div className="min-h-screen flex bg-[#E8ECF1] text-slate-900">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex flex-col w-64 shrink-0 bg-slate-950 text-white fixed inset-y-0 left-0 z-30">
         <div className="px-5 py-5 border-b border-white/10">
