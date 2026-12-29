@@ -121,7 +121,7 @@ export default function MastersPage({
               ? setWorkerModal({ name: '', name_gu: '', specialty: '', phone: '', default_rate: '', default_rate_unit: 'PER_PCS', notes: '' })
               : setPartyModal({ name: '', name_gu: '', phone: '', city: '', gst_no: '', notes: '' })
           }
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800 cursor-pointer"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           {tab === 'workers' ? label('Add Karigar', 'નવો કારીગર', bilingual) : label('Add Party', 'નવી પાર્ટી', bilingual)}
@@ -129,18 +129,18 @@ export default function MastersPage({
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 bg-white border border-slate-200/80 p-1.5 rounded-2xl w-fit shadow-xs">
+      <div className="grid grid-cols-2 sm:inline-flex gap-1.5 bg-white border border-slate-200/80 p-1.5 rounded-2xl w-full sm:w-fit shadow-xs">
         <button
           type="button"
           onClick={() => {
             setTab('workers');
             onRefreshWorkers?.();
           }}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition ${
+          className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition whitespace-nowrap ${
             tab === 'workers' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          <Users className="w-4 h-4" /> Work Persons ({workers.length})
+          <Users className="w-4 h-4 shrink-0" /> Work Persons ({workers.length})
         </button>
         <button
           type="button"
@@ -148,11 +148,11 @@ export default function MastersPage({
             setTab('parties');
             onRefreshParties?.();
           }}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition ${
+          className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition whitespace-nowrap ${
             tab === 'parties' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          <Building2 className="w-4 h-4" /> Parties ({parties.length})
+          <Building2 className="w-4 h-4 shrink-0" /> Parties ({parties.length})
         </button>
       </div>
 
@@ -345,7 +345,7 @@ export default function MastersPage({
               <label className="block text-xs font-bold text-slate-700 mb-1">Gujarati Name (Optional)</label>
               <input value={workerModal.name_gu || ''} onChange={(e) => setWorkerModal((p) => ({ ...p, name_gu: e.target.value }))} placeholder="e.g. દિનેશ" className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl outline-none focus:border-indigo-500" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Specialty</label>
                 <input value={workerModal.specialty || ''} onChange={(e) => setWorkerModal((p) => ({ ...p, specialty: e.target.value }))} placeholder="Embroidery / Stitching" className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl outline-none" />
@@ -409,9 +409,9 @@ export default function MastersPage({
                 <p className="p-6 text-center text-sm text-slate-500">No entries recorded yet for this worker.</p>
               ) : (
                 ledgerData.transactions.map((t) => (
-                  <div key={t.id} className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs bg-white">
-                    <div>
-                      <div className="flex items-center gap-1.5">
+                  <div key={t.id} className="px-3.5 py-2.5 flex items-start sm:items-center justify-between gap-2 text-xs bg-white">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <Badge tone={t.tx_type === 'ISSUE' ? 'indigo' : t.tx_type === 'PAYMENT' ? 'sky' : 'emerald'}>
                           {t.tx_type === 'RECEIVE' ? 'Receive/જમા' : t.tx_type}
                         </Badge>
@@ -420,7 +420,7 @@ export default function MastersPage({
                       </div>
                       <p className="text-slate-500 mt-0.5">{formatDate(t.tx_date)} {t.challan_no ? `· #${t.challan_no}` : ''}</p>
                     </div>
-                    <div className="text-right">
+                    <div className="text-right shrink-0 tabular-nums">
                       <p className="font-bold text-slate-900">{formatINR(t.total_amount)}</p>
                       {t.tx_type !== 'PAYMENT' && (
                         <p className="text-slate-500">{formatNum(t.qty)} {t.rate_unit === 'PER_MTR' ? 'MTR' : 'PCS'} × ₹{t.rate}</p>

@@ -483,24 +483,24 @@ export default function Step2Page({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
           <a
             href={`${API_BASE_URL}/transactions/export/csv`}
-            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-50"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-50"
           >
             <Download className="w-4 h-4" /> CSV
           </a>
           <button
             type="button"
             onClick={() => openModal('ISSUE')}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold hover:bg-indigo-700 cursor-pointer"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold hover:bg-indigo-700 cursor-pointer whitespace-nowrap"
           >
             <Send className="w-4 h-4" /> {label('Give Work', 'આપ્યું', bilingual)}
           </button>
           <button
             type="button"
             onClick={() => openModal('RECEIVE')}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-bold hover:bg-emerald-700 cursor-pointer"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-bold hover:bg-emerald-700 cursor-pointer whitespace-nowrap"
           >
             <ArrowDownLeft className="w-4 h-4" /> {label('Take Back', 'જમા લો', bilingual)}
           </button>
@@ -759,16 +759,16 @@ export default function Step2Page({
         subtitle="Select D.No., Work Stage & Work Person — Total auto-calculates"
         maxWidth="max-w-xl"
         footer={
-          <div className="flex items-center justify-between gap-3">
-            <div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+            <div className="flex sm:block items-baseline justify-between">
               <p className="text-[11px] font-semibold text-slate-500 uppercase">Total Amount</p>
-              <p className="text-lg font-extrabold text-slate-900">{formatINR(computedTotal)}</p>
+              <p className="text-lg font-extrabold text-slate-900 tabular-nums">{formatINR(computedTotal)}</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 sm:flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setTxModalState({ open: false, applied: false })}
-                className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 cursor-pointer"
+                className="px-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 cursor-pointer"
               >
                 Cancel
               </button>
@@ -776,7 +776,7 @@ export default function Step2Page({
                 type="submit"
                 form="step2-form"
                 disabled={saving || receiveQtyBlocked || issueEditBlocked}
-                className={`px-5 py-2 rounded-xl text-white text-sm font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                className={`px-5 py-2.5 sm:py-2 rounded-xl text-white text-sm font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
                   activeForm.tx_type === 'ISSUE'
                     ? 'bg-indigo-600 hover:bg-indigo-700'
                     : 'bg-emerald-600 hover:bg-emerald-700'
@@ -1001,7 +1001,7 @@ export default function Step2Page({
                 )}
               </div>
             )}
-            <div className={`grid ${activeForm.tx_type === 'RECEIVE' ? 'grid-cols-3' : 'grid-cols-2'} gap-3`}>
+            <div className={`grid ${activeForm.tx_type === 'RECEIVE' ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'} gap-3`}>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 Qty ({activeUnitLabel}) *
@@ -1036,7 +1036,7 @@ export default function Step2Page({
               />
             </div>
             {activeForm.tx_type === 'RECEIVE' && (
-              <div>
+              <div className="col-span-2 sm:col-span-1">
                 <label className="block text-xs font-bold text-rose-700 mb-1">Damage Qty</label>
                 <input
                   type="number"

@@ -28,7 +28,7 @@ export function Modal({ open, onClose, title, subtitle, maxWidth = 'max-w-2xl', 
       }}
     >
       <div
-        className={`w-full ${maxWidth} max-h-[92vh] sm:max-h-[90vh] flex flex-col bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden animate-[slideUp_0.18s_ease-out]`}
+        className={`w-full ${maxWidth} max-h-[92dvh] sm:max-h-[90vh] flex flex-col bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden animate-[slideUp_0.18s_ease-out]`}
       >
         <div className="flex items-start justify-between gap-3 px-4 sm:px-6 py-4 border-b border-slate-100 bg-white shrink-0">
           <div className="min-w-0">
@@ -152,7 +152,7 @@ export function PrintSlipModal({ slip, onClose }) {
         </div>
       }
     >
-      <div id="print-slip-area" className="border border-slate-200 rounded-xl p-5 bg-white text-slate-900">
+      <div id="print-slip-area" className="border border-slate-200 rounded-xl p-3.5 sm:p-5 bg-white text-slate-900 overflow-x-auto">
         {slip.content}
       </div>
     </Modal>

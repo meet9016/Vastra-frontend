@@ -20,11 +20,11 @@ import DesignsPage from './views/DesignsPage';
 import MastersPage from './views/MastersPage';
 
 const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Home', labelGu: 'હોમ', icon: Home },
-  { id: 'fabric-in', label: '1. Fabric In', labelGu: 'માલ આવ્યો', icon: PackagePlus },
-  { id: 'step2', label: '2. Issue / Jama', labelGu: 'આપ્યું / જમા', icon: ArrowLeftRight },
-  { id: 'designs', label: '3. Designs', labelGu: 'ડિઝાઇન', icon: Layers },
-  { id: 'masters', label: '4. Hisab', labelGu: 'પાર્ટી / કારીગર', icon: Users },
+  { id: 'dashboard', label: 'Home', mobileLabel: 'Home', labelGu: 'હોમ', icon: Home },
+  { id: 'fabric-in', label: '1. Fabric In', mobileLabel: 'Fabric In', labelGu: 'માલ આવ્યો', icon: PackagePlus },
+  { id: 'step2', label: '2. Issue / Jama', mobileLabel: 'Issue/Jama', labelGu: 'આપ્યું / જમા', icon: ArrowLeftRight },
+  { id: 'designs', label: '3. Designs', mobileLabel: 'Designs', labelGu: 'ડિઝાઇન', icon: Layers },
+  { id: 'masters', label: '4. Hisab', mobileLabel: 'Hisab', labelGu: 'પાર્ટી / કારીગર', icon: Users },
 ];
 
 const VALID_PAGES = new Set(NAV_ITEMS.map((item) => item.id));
@@ -424,11 +424,11 @@ export default function App() {
                 className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer ${active ? 'text-indigo-700' : 'text-slate-500'
                   }`}
               >
-                <div className={`px-3 py-1 rounded-full transition ${active ? 'bg-indigo-50' : ''}`}>
+                <div className={`px-2.5 sm:px-3 py-1 rounded-full transition ${active ? 'bg-indigo-50' : ''}`}>
                   <Icon className="w-4 h-4" />
                 </div>
-                <span className={`text-[10px] leading-tight truncate max-w-full ${active ? 'font-bold' : 'font-medium'}`}>
-                  {item.label}
+                <span className={`text-[10px] leading-tight whitespace-nowrap ${active ? 'font-bold' : 'font-medium'}`}>
+                  {item.mobileLabel || item.label}
                 </span>
               </button>
             );

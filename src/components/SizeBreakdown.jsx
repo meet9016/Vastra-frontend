@@ -83,7 +83,7 @@ export function SimpleSizeBreakdownEditor({
         </div>
       </div>
 
-      <div className="grid grid-cols-5 gap-2">
+      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
         {SIZE_KEYS.map((k) => {
           const otherSum = allocated - numericPcs[k];
           const maxForKey = Math.max(0, maxTotal - otherSum);
@@ -199,7 +199,7 @@ export function SizeBreakdownEditor({
         {headerAction && <div className="shrink-0">{headerAction}</div>}
       </div>
 
-      <div className="grid grid-cols-5 gap-2.5">
+      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-2.5">
         {SIZE_KEYS.map((k) => {
           const otherSum = allocated - numericPcs[k];
           const maxForKey = maxTotal > 0 ? Math.max(0, maxTotal - otherSum) : undefined;

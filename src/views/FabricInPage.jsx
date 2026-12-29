@@ -1086,7 +1086,7 @@ export default function FabricInPage({
                 </>
               )}
             </div>
-            <div className="flex items-center gap-2 justify-end">
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:justify-end">
               {formStep === 1 ? (
                 <button
                   type="button"
@@ -1094,7 +1094,7 @@ export default function FabricInPage({
                     setShowModal(false);
                     setFormStep(1);
                   }}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   {label('Cancel', 'રદ કરો', bilingual)}
                 </button>
@@ -1102,7 +1102,7 @@ export default function FabricInPage({
                 <button
                   type="button"
                   onClick={goBack}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   {label('Back', 'પાછળ', bilingual)}
@@ -1114,7 +1114,7 @@ export default function FabricInPage({
                   key="step-next-btn"
                   type="button"
                   onClick={goNext}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 cursor-pointer"
                 >
                   {label('Next', 'આગળ', bilingual)}
                   <ArrowRight className="w-4 h-4" />
@@ -1125,7 +1125,7 @@ export default function FabricInPage({
                   type="submit"
                   form="fabric-in-form"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   {saving
@@ -1279,7 +1279,7 @@ export default function FabricInPage({
           {/* 2. Color & MTR Rows (+) */}
           {formStep === 2 && (
             <div className="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 sm:p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">2</span>
                   <div>
@@ -1304,50 +1304,54 @@ export default function FabricInPage({
                 {form.colors.map((c, idx) => {
                   const rowParts = Array.isArray(c.parts) ? c.parts : [];
                   return (
-                    <div key={idx} className="bg-white border border-slate-200/80 rounded-xl p-2 sm:p-2.5 space-y-2">
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="color"
-                          value={c.color_hex || '#64748b'}
-                          onChange={(e) => updateColorRow(idx, { color_hex: e.target.value })}
-                          className="w-9 h-9 rounded-lg border border-slate-200 p-0.5 bg-white shrink-0 cursor-pointer"
-                          title="Color swatch"
-                        />
-                        <input
-                          list="color-preset-list"
-                          type="text"
-                          value={c.color_name}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            const preset = COLOR_PRESETS.find((p) => p.name.toLowerCase() === val.toLowerCase());
-                            updateColorRow(idx, preset ? { color_name: val, color_hex: preset.hex } : { color_name: val });
-                          }}
-                          placeholder="Color name (e.g. Maroon)"
-                          className="flex-1 min-w-0 px-3 py-2 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
-                        />
-                        <div className="relative w-28 sm:w-32 shrink-0">
+                    <div key={idx} className="bg-white border border-slate-200/80 rounded-xl p-2.5 space-y-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
                           <input
-                            type="number"
-                            step="any"
-                            min="0"
-                            value={c.meters}
-                            onChange={(e) => updateColorRow(idx, { meters: e.target.value })}
-                            placeholder="MTR"
-                            className="w-full pl-3 pr-9 py-2 text-sm font-semibold bg-slate-50/70 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                            type="color"
+                            value={c.color_hex || '#64748b'}
+                            onChange={(e) => updateColorRow(idx, { color_hex: e.target.value })}
+                            className="w-9 h-9 rounded-lg border border-slate-200 p-0.5 bg-white shrink-0 cursor-pointer"
+                            title="Color swatch"
                           />
-                          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">MTR</span>
+                          <input
+                            list="color-preset-list"
+                            type="text"
+                            value={c.color_name}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              const preset = COLOR_PRESETS.find((p) => p.name.toLowerCase() === val.toLowerCase());
+                              updateColorRow(idx, preset ? { color_name: val, color_hex: preset.hex } : { color_name: val });
+                            }}
+                            placeholder="Color name (e.g. Maroon)"
+                            className="flex-1 min-w-0 px-3 py-2 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                          />
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => removeColorRow(idx)}
-                          className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
-                          aria-label="Remove color"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-2 pl-11 sm:pl-0 shrink-0">
+                          <div className="relative flex-1 sm:w-32 sm:flex-none">
+                            <input
+                              type="number"
+                              step="any"
+                              min="0"
+                              value={c.meters}
+                              onChange={(e) => updateColorRow(idx, { meters: e.target.value })}
+                              placeholder="MTR"
+                              className="w-full pl-3 pr-9 py-2 text-sm font-semibold bg-slate-50/70 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                            />
+                            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">MTR</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeColorRow(idx)}
+                            className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
+                            aria-label="Remove color"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-1.5 pl-11">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:pl-11">
                         <span className="text-[11px] font-semibold text-slate-400 mr-0.5">
                           {label('For:', 'માટે:', bilingual)}
                         </span>
@@ -1487,9 +1491,9 @@ export default function FabricInPage({
                       key={part.key}
                       className="bg-white border border-indigo-100 rounded-xl p-2.5 sm:p-3 space-y-2"
                     >
-                      <div className="grid grid-cols-12 gap-2 items-center">
+                      <div className="grid grid-cols-12 gap-2.5 sm:gap-2 items-center">
                         {/* Part label */}
-                        <div className="col-span-12 sm:col-span-2 flex items-center gap-2">
+                        <div className="col-span-6 sm:col-span-2 flex items-center gap-2">
                           <span
                             className="w-3 h-3 rounded-full border border-black/10 shrink-0"
                             style={{ backgroundColor: matchedColor ? matchedColor.hex : '#cbd5e1' }}
@@ -1497,52 +1501,9 @@ export default function FabricInPage({
                           <span className="text-xs font-extrabold text-slate-800">{part.title}</span>
                         </div>
 
-                        {/* Color selector */}
-                        <div className="col-span-6 sm:col-span-4">
-                          <label className="block text-[10px] font-semibold text-slate-400 mb-0.5 sm:hidden">Color</label>
-                          <select
-                            value={matchedColor ? String(matchedColor.idx) : ''}
-                            onChange={(e) => assignPartToRowIndex(part.key, e.target.value)}
-                            className="w-full px-2.5 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-500"
-                            aria-label={`${part.title} color`}
-                          >
-                            <option value="">
-                              {avgPreview.hasColorMapping
-                                ? `Remaining (${formatNum(avgPreview.unassignedMtr)} MTR)`
-                                : `All Colors (${formatNum(totalMtr)} MTR)`}
-                            </option>
-                            {colorRowOptions.map((c) => (
-                              <option key={c.idx} value={String(c.idx)}>
-                                {c.displayLabel}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        {/* Avg MTR input */}
-                        <div className="col-span-3 sm:col-span-3">
-                          <label className="block text-[10px] font-semibold text-slate-400 mb-0.5 sm:hidden">Avg</label>
-                          <div className="relative">
-                            <input
-                              type="number"
-                              step="any"
-                              min="0"
-                              max="10"
-                              value={form[part.avgField]}
-                              onChange={(e) => handleAvgChange(part.avgField, e.target.value)}
-                              placeholder={part.placeholder}
-                              className="w-full pl-2.5 pr-9 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-lg outline-none focus:border-indigo-500"
-                              aria-label={`${part.title} average meters`}
-                            />
-                            <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-bold text-slate-400">
-                              MTR
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Calculated / Editable PCS */}
-                        <div className="col-span-3 sm:col-span-3 text-right">
-                          <div className="inline-flex items-center justify-end gap-1 w-full">
+                        {/* Calculated / Editable PCS (top-right on mobile, last col on sm+) */}
+                        <div className="col-span-6 sm:col-span-3 sm:order-4 text-right">
+                          <div className="inline-flex items-center justify-end gap-1">
                             <input
                               type="number"
                               min="0"
@@ -1591,6 +1552,49 @@ export default function FabricInPage({
                                   : 'No avg'}
                               </span>
                             )}
+                          </div>
+                        </div>
+
+                        {/* Color selector */}
+                        <div className="col-span-7 sm:col-span-4 sm:order-2">
+                          <label className="block text-[10px] font-semibold text-slate-400 mb-0.5 sm:hidden">Color</label>
+                          <select
+                            value={matchedColor ? String(matchedColor.idx) : ''}
+                            onChange={(e) => assignPartToRowIndex(part.key, e.target.value)}
+                            className="w-full px-2.5 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-indigo-500"
+                            aria-label={`${part.title} color`}
+                          >
+                            <option value="">
+                              {avgPreview.hasColorMapping
+                                ? `Remaining (${formatNum(avgPreview.unassignedMtr)} MTR)`
+                                : `All Colors (${formatNum(totalMtr)} MTR)`}
+                            </option>
+                            {colorRowOptions.map((c) => (
+                              <option key={c.idx} value={String(c.idx)}>
+                                {c.displayLabel}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Avg MTR input */}
+                        <div className="col-span-5 sm:col-span-3 sm:order-3">
+                          <label className="block text-[10px] font-semibold text-slate-400 mb-0.5 sm:hidden">Avg</label>
+                          <div className="relative">
+                            <input
+                              type="number"
+                              step="any"
+                              min="0"
+                              max="10"
+                              value={form[part.avgField]}
+                              onChange={(e) => handleAvgChange(part.avgField, e.target.value)}
+                              placeholder={part.placeholder}
+                              className="w-full pl-2.5 pr-9 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-lg outline-none focus:border-indigo-500"
+                              aria-label={`${part.title} average meters`}
+                            />
+                            <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-bold text-slate-400">
+                              MTR
+                            </span>
                           </div>
                         </div>
                       </div>

@@ -351,7 +351,7 @@ export default function DesignsPage({
               </p>
             </div>
 
-            <div className="flex items-center gap-4 bg-slate-950 text-white rounded-2xl px-4 py-3 sm:px-5 shrink-0">
+            <div className="flex items-center justify-between md:justify-start gap-4 bg-slate-950 text-white rounded-2xl px-4 py-3 sm:px-5 w-full md:w-auto shrink-0">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   Cost / Piece
@@ -494,7 +494,7 @@ export default function DesignsPage({
                 type="button"
                 onClick={saveSizes}
                 disabled={savingSizes}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 text-white text-xs font-bold hover:bg-violet-700 transition cursor-pointer disabled:opacity-60"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 text-white text-xs font-bold hover:bg-violet-700 transition cursor-pointer disabled:opacity-60"
               >
                 <Save className="w-3.5 h-3.5" /> {savingSizes ? 'Saving...' : 'Save Sizes'}
               </button>
@@ -513,11 +513,11 @@ export default function DesignsPage({
                   These rates auto-fill when you Issue or take Jama in Step 2.
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
                 <button
                   type="button"
                   onClick={addStage}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Stage
                 </button>
@@ -525,7 +525,7 @@ export default function DesignsPage({
                   type="button"
                   onClick={saveStages}
                   disabled={savingStages}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer disabled:opacity-60"
                 >
                   <Save className="w-3.5 h-3.5" /> {savingStages ? 'Saving...' : 'Save Stages'}
                 </button>
@@ -619,7 +619,7 @@ export default function DesignsPage({
                       </div>
 
                       {s.id && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200/70 text-xs">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2.5 border-t border-slate-200/70 text-xs">
                           <div className="flex flex-wrap gap-3 text-slate-600 tabular-nums">
                             <span>Issued: <strong className="text-slate-900">{formatNum(s.issued_qty)}</strong></span>
                             <span>Jama: <strong className="text-emerald-700">{formatNum(s.received_qty)}</strong></span>
@@ -627,18 +627,18 @@ export default function DesignsPage({
                               <span className="text-amber-700 font-bold">Pending: {formatNum(pending)}</span>
                             )}
                           </div>
-                          <div className="flex gap-1.5">
+                          <div className="grid grid-cols-2 sm:flex gap-1.5">
                             <button
                               type="button"
                               onClick={() => onQuickTx('ISSUE', detail.id, s.id)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 cursor-pointer"
+                              className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 cursor-pointer"
                             >
                               <Send className="w-3 h-3" /> Issue
                             </button>
                             <button
                               type="button"
                               onClick={() => onQuickTx('RECEIVE', detail.id, s.id)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 cursor-pointer"
+                              className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 cursor-pointer"
                             >
                               <ArrowDownLeft className="w-3 h-3" /> {label('Jama', 'જમા', bilingual)}
                             </button>
@@ -752,7 +752,7 @@ export default function DesignsPage({
           </p>
         </div>
 
-        <div className="flex items-center gap-4 text-xs text-slate-600 tabular-nums bg-white border border-slate-200/80 rounded-xl px-3.5 py-2 shadow-xs self-start sm:self-auto">
+        <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-4 text-xs text-slate-600 tabular-nums bg-white border border-slate-200/80 rounded-xl px-3.5 py-2 shadow-xs w-full sm:w-auto">
           <span>
             <strong className="text-slate-900">{stats.total}</strong> Designs
           </span>

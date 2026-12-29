@@ -148,8 +148,8 @@ export default function DashboardPage({
                   <Icon className="w-4 h-4" />
                 </div>
               </div>
-              <div className="mt-2.5 sm:mt-3">
-                <p className="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight truncate">{c.value}</p>
+              <div className="mt-2.5 sm:mt-3 min-w-0">
+                <p className="text-base sm:text-2xl font-extrabold text-slate-900 tracking-tight truncate tabular-nums">{c.value}</p>
                 <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">{c.sub}</p>
               </div>
             </div>
@@ -213,12 +213,12 @@ export default function DashboardPage({
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-5 shrink-0">
-                      <div className="text-left sm:text-right">
-                        <p className="text-xs font-bold text-slate-900">{formatNum(d.total_mtr)} MTR</p>
+                    <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-5 shrink-0 w-full sm:w-auto">
+                      <div className="text-left sm:text-right shrink-0">
+                        <p className="text-xs font-bold text-slate-900 tabular-nums">{formatNum(d.total_mtr)} MTR</p>
                         <p className="text-[11px] text-slate-500">{d.bill_count} bill(s)</p>
                       </div>
-                      <div className="w-24 sm:w-28">
+                      <div className="flex-1 max-w-[140px] sm:flex-none sm:w-28">
                         <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500 mb-1">
                           <span>Jama</span>
                           <span>{pendingPcs > 0 ? `${pendingPcs} pend.` : `${progress}%`}</span>
@@ -311,8 +311,8 @@ export default function DashboardPage({
               const isIssue = t.tx_type === 'ISSUE';
               const isPay = t.tx_type === 'PAYMENT';
               return (
-                <div key={t.id} className="px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
+                <div key={t.id} className="px-3.5 sm:px-5 py-3 flex items-center justify-between gap-2.5 sm:gap-3">
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                         isIssue
